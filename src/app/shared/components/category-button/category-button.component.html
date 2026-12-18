@@ -1,0 +1,10 @@
+<button type="button" class="btn rounded-xl w-full h-auto py-3 px-3 justify-start text-left font-semibold"
+        [ngClass]="[size_class, selected ? 'btn-primary' : 'btn-soft border-base-300']" [attr.aria-pressed]="selected"
+        (click)="pressed.emit(); $event.stopPropagation()">
+  @if (selected) {
+    <i class="fa-solid fa-check shrink-0"></i>
+  } @else {
+    <i class="fa-solid fa-tag shrink-0 opacity-40"></i>
+  }
+  <span class="truncate">{{ title }}</span>
+</button>

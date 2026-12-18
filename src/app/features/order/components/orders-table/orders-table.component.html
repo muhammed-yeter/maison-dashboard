@@ -1,0 +1,67 @@
+@if (orderService.orders().length > 0) {
+  <div class="overflow-auto max-h-[calc(100vh-260px)] bg-base-100 rounded-box shadow" infiniteScroll
+       [infiniteScrollDistance]="2"
+       [infiniteScrollThrottle]="300"
+       [scrollWindow]="false"
+       (scrolled)="onScroll()">
+    <table class="table table-pin-rows table-pin-cols">
+      <thead>
+      <tr>
+        <th>Customer</th>
+        <td>Delivery</td>
+        <td>Payment</td>
+        <td>Order Number</td>
+        <td>Status</td>
+        <td>Date</td>
+        <td>Items</td>
+      </tr>
+      </thead>
+      <tbody>
+        @for (order of orderService.orders(); track order.id) {
+          <tr>
+            <th class="font-normal min-w-64">
+              <app-customer-detail-card [customer]="{full_name: order.customer_name, email: order.email}"
+                                        [badge]="order.user_id ? '' : 'Guest'"></app-customer-detail-card>
+            </th>
+            <td>
+              <span class="badge badge-soft" [ngClass]="order.delivery === 'express' ? 'badge-accent' : 'badge-neutral'">
+                <i class="fa-solid" [ngClass]="order.delivery === 'express' ? 'fa-bolt' : 'fa-truck'"></i>
+                {{ order.delivery === 'express' ? 'Express' : 'Standard' }}
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-success font-bold whitespace-nowrap">{{ order.total | money:order.currency }}</span>
+              @if (order.promo_code) {
+                <span class="block text-xs text-base-content/60 mt-1 whitespace-nowrap" [title]="'Discount ' + (order.discount | money:order.currency)">
+                  <i class="fa-solid fa-tag"></i> {{ order.promo_code }}
+                </span>
+              }
+            </td>
+            <td class="font-mono font-semibold whitespace-nowrap">{{ order.number }}</td>
+            <td>
+              <app-status-dialog [order]="order"></app-status-dialog>
+              @if (order.cancelled_by_customer) {
+                <span class="block text-xs text-warning mt-1 whitespace-nowrap">By the customer</span>
+              }
+            </td>
+            <td>
+              <span class="badge bg-base-300 border-0 font-bold whitespace-nowrap">{{ order.placed_at | date:'d MMM y, HH:mm' }}</span>
+            </td>
+            <td>
+              <app-order-item-list-btn [order]="order"></app-order-item-list-btn>
+            </td>
+          </tr>
+        }
+        @if (orderService.isLoading()) {
+          <tr>
+            <td colspan="7" class="text-center"><span class="loading loading-spinner"></span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (orderService.isLoading()) {
+  <div class="skeleton h-64 rounded-box"></div>
+} @else {
+  <app-no-data desc="No orders match. Try another tab, search or dates."></app-no-data>
+}

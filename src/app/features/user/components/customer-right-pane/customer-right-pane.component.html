@@ -1,0 +1,165 @@
+<div class="overflow-auto h-fit shadow-lg rounded-box bg-base-100 border border-base-300 max-h-[calc(100vh-260px)] relative">
+  <button (click)="close()" class="btn btn-sm btn-circle btn-ghost absolute right-1 top-1 z-10" type="button" aria-label="Close">✕</button>
+
+  @if (detail(); as d) {
+    <div class="p-4 mt-5 w-full">
+      <div class="flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3">
+          <div class="avatar">
+            <div class="rounded-full h-12 w-12 bg-base-300">
+              <img loading="lazy" src="images/avatar.svg" [alt]="fullName()"/>
+            </div>
+          </div>
+          <div>
+            <div class="font-bold flex items-center gap-2">
+              {{ fullName() }}
+              @if (d.user.role === 'admin') {
+                <span class="badge badge-xs badge-primary">Admin</span>
+              }
+              @if (d.block.blocked) {
+                <span class="badge badge-xs badge-error">Blocked</span>
+              }
+            </div>
+            <div class="text-xs text-base-content/70">{{ d.stats.order_count }} Orders Total</div>
+          </div>
+        </div>
+        <div class="flex flex-col text-end">
+          @if (d.user.phone) {
+            <div class="text-sm font-normal">{{ d.user.phone }}</div>
+          }
+          <div class="text-sm font-normal opacity-50">{{ d.user.email }}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <div class="bg-base-200 rounded-box p-3">
+          <div class="text-xs text-base-content/50">Spent</div>
+          <div class="font-bold">{{ d.stats.total_spent | money }}</div>
+        </div>
+        <div class="bg-base-200 rounded-box p-3">
+          <div class="text-xs text-base-content/50">Average order</div>
+          <div class="font-bold">{{ d.stats.average_order | money }}</div>
+        </div>
+        <div class="bg-base-200 rounded-box p-3">
+          <div class="text-xs text-base-content/50">Joined</div>
+          <div class="font-bold">{{ d.user.created_at | date:'MMM y' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center overflow-x-auto w-full no-scrollbar border-b border-base-content/10 overflow-y-hidden">
+      @for (tab of tabMenus; track tab.type) {
+        <div (click)="selectedTab.set(tab.type)">
+          <app-button-tab [title]="tab.name" [is_active]="selectedTab() === tab.type"
+                          [badge]="tab.type === 'orders' ? d.orders.length : (tab.type === 'addresses' ? d.addresses.length : null)"></app-button-tab>
+        </div>
+      }
+    </div>
+
+    <div [hidden]="selectedTab() !== 'orders'" class="p-4">
+      @if (d.orders.length) {
+        <ul class="flex flex-col divide-y divide-base-300 bg-base-100 rounded-box border border-base-300">
+          @for (order of d.orders; track order.id) {
+            <li class="flex items-center gap-3 p-3 cursor-pointer hover:bg-base-200" (click)="openOrder(order.number)">
+              <div class="flex-1 min-w-0">
+                <div class="font-mono font-semibold text-sm">{{ order.number }}</div>
+                <div class="text-xs text-base-content/50">{{ order.placed_at | date:'d MMM y' }} · {{ order.lines.length }} {{ order.lines.length === 1 ? 'line' : 'lines' }}</div>
+              </div>
+              <span class="badge badge-sm badge-soft" [ngClass]="badges[order.status]">{{ order.status | orderStatus }}</span>
+              <span class="font-semibold text-sm">{{ order.total | money:order.currency }}</span>
+              <i class="fa-solid fa-chevron-right text-base-content/30"></i>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-no-data desc="No orders yet." bg_color="bg-base-200"></app-no-data>
+      }
+    </div>
+
+    <div [hidden]="selectedTab() !== 'addresses'" class="p-4 flex flex-col gap-2">
+      @for (address of d.addresses; track address.id) {
+        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+          <legend class="fieldset-legend">
+            {{ address.label || 'Address' }}
+            @if (address.is_default) {
+              <span class="badge badge-xs badge-success">Default</span>
+            }
+          </legend>
+          <div class="text-sm leading-relaxed">
+            <div class="font-semibold">{{ address.first_name }} {{ address.last_name }}</div>
+            <div>{{ address.address }}</div>
+            <div>{{ address.postcode }} {{ address.city }}, {{ address.country }}</div>
+            @if (address.phone) {
+              <div class="text-base-content/60">{{ address.phone }}</div>
+            }
+          </div>
+        </fieldset>
+      } @empty {
+        <app-no-data desc="No saved addresses." bg_color="bg-base-200"></app-no-data>
+      }
+    </div>
+
+    <div [hidden]="selectedTab() !== 'access'" class="p-4">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Admin access</legend>
+        <p class="text-sm">
+          @if (d.user.role === 'admin') {
+            {{ fullName() }} can sign in to this admin and change products, orders, customers and settings.
+          } @else {
+            {{ fullName() }} is a shop customer and can't sign in to this admin.
+          }
+        </p>
+        @if (isSelf()) {
+          <p class="label whitespace-normal">This is your own account. Another admin can remove your access, but you can't.</p>
+        } @else if (d.user.role === 'admin') {
+          <app-alert-dialog type="warning" title="Remove admin access" icon_class="fa-solid fa-user-minus" btn_color="btn-error btn-soft"
+                            btn_size="btn-sm w-fit" header="Remove admin access?"
+                            [message]="fullName() + ' will be signed out of the admin the next time they use it, and keeps a normal shop account.'"
+                            confirm_label="Remove access" [disabled]="changingRole()" (callback)="setRole('customer')"></app-alert-dialog>
+        } @else {
+          <app-alert-dialog type="warning" title="Make admin" icon_class="fa-solid fa-user-shield" btn_color="btn-primary btn-soft"
+                            btn_size="btn-sm w-fit" header="Give admin access?"
+                            [message]="fullName() + ' will be able to change products, orders, customers, settings and other admins\' access.'"
+                            confirm_label="Make admin" [disabled]="changingRole() || d.block.blocked" (callback)="setRole('admin')"></app-alert-dialog>
+          @if (d.block.blocked) {
+            <p class="label whitespace-normal">Unblock the account before giving it admin access.</p>
+          }
+        }
+      </fieldset>
+
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 mt-4">
+        <legend class="fieldset-legend">Blocking</legend>
+        @if (d.block.blocked) {
+          <p class="text-sm">
+            {{ fullName() }} is blocked{{ d.block.blocked_at ? ' since ' + (d.block.blocked_at | date:'d MMM y') : '' }}.
+            They can't sign in or place orders, also as a guest with this email.
+          </p>
+          @if (d.block.reason) {
+            <p class="text-sm text-base-content/70">Reason: {{ d.block.reason }}</p>
+          }
+          <app-alert-dialog type="warning" title="Unblock" icon_class="fa-solid fa-unlock" btn_color="btn-primary btn-soft"
+                            btn_size="btn-sm w-fit" header="Unblock this account?"
+                            [message]="fullName() + ' will be able to sign in and order again.'"
+                            confirm_label="Unblock" [disabled]="changingBlock()" (callback)="setBlocked(false)"></app-alert-dialog>
+        } @else if (isSelf()) {
+          <p class="text-sm">You can't block your own account.</p>
+        } @else if (d.user.role === 'admin') {
+          <p class="text-sm">Remove admin access first. An admin account can't be blocked.</p>
+        } @else {
+          <p class="text-sm">Blocking stops {{ fullName() }} signing in and placing orders, and signs them out everywhere at once.
+            Their orders and messages stay as they are.</p>
+          <label class="fieldset-label mt-2" for="block-reason">Reason (only admins see it)</label>
+          <input id="block-reason" type="text" class="input input-sm w-full" maxlength="300" [(ngModel)]="blockReason"
+                 placeholder="For example: repeated fake orders"/>
+          <app-alert-dialog type="error" title="Block account" icon_class="fa-solid fa-ban" btn_color="btn-error btn-soft"
+                            btn_size="btn-sm w-fit mt-2" header="Block this account?"
+                            [message]="fullName() + ' will be signed out at once and won\'t be able to sign in or order until you unblock them.'"
+                            confirm_label="Block" [disabled]="changingBlock()" (callback)="setBlocked(true)"></app-alert-dialog>
+        }
+      </fieldset>
+    </div>
+  } @else if (loading()) {
+    <div class="p-8 flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+  } @else {
+    <p class="p-8 text-center text-base-content/60">This account couldn't load.</p>
+  }
+</div>

@@ -1,0 +1,63 @@
+<div class="indicator">
+  @if (activeCount() > 0) {
+    <span class="indicator-item badge badge-primary badge-xs">{{ activeCount() }}</span>
+  }
+  <button class="btn btn-circle tooltip tooltip-bottom" data-tip="Filters" type="button" (click)="open()" aria-label="Filters">
+    <i class="fa-solid fa-filter"></i>
+  </button>
+</div>
+
+<dialog #filterModal class="modal">
+  <div class="modal-box p-0! w-11/12 max-w-3xl">
+    <div class="p-4 flex items-center justify-between bg-base-100 border-b border-base-300 sticky top-0 z-10">
+      <app-page-title title="Filters" [class]="'mb-0'"></app-page-title>
+      <button class="btn btn-sm btn-circle btn-ghost" type="button" (click)="filterModal.close()">✕</button>
+    </div>
+    <div class="p-4 flex flex-col gap-4">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Category</legend>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          @for (cat of categoryService.categories(); track cat.id) {
+            <app-category-button [title]="cat.name" [selected]="draft.category === '' + cat.id"
+                                 (pressed)="toggleCategory(cat.id)"></app-category-button>
+          }
+        </div>
+      </fieldset>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+          <legend class="fieldset-legend">Visibility</legend>
+          <div class="flex flex-wrap gap-2">
+            @for (opt of statusOptions; track opt.value) {
+              <button type="button" class="badge badge-lg cursor-pointer" (click)="draft.active = opt.value"
+                      [ngClass]="draft.active === opt.value ? 'badge-success' : 'bg-base-100 border-base-300'">{{ opt.label }}</button>
+            }
+          </div>
+        </fieldset>
+        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+          <legend class="fieldset-legend">Stock</legend>
+          <div class="flex flex-wrap gap-2">
+            @for (opt of stockOptions; track opt.value) {
+              <button type="button" class="badge badge-lg cursor-pointer" (click)="draft.stock = opt.value"
+                      [ngClass]="draft.stock === opt.value ? 'badge-success' : 'bg-base-100 border-base-300'">{{ opt.label }}</button>
+            }
+          </div>
+        </fieldset>
+      </div>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Sort by</legend>
+        <select class="select w-full" [(ngModel)]="draft.sort">
+          @for (opt of sortOptions; track opt.value) {
+            <option [ngValue]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </fieldset>
+    </div>
+    <div class="p-4 flex items-center justify-between bg-base-100 border-t border-base-300 sticky bottom-0">
+      <button class="btn btn-ghost btn-sm" type="button" (click)="clear()">Clear Filters</button>
+      <button class="btn btn-primary" type="button" (click)="apply()">Save Changes</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>

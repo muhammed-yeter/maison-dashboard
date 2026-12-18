@@ -1,0 +1,28 @@
+<div class="flex flex-col gap-4">
+  <app-top-pane page="customer"></app-top-pane>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div role="tablist" class="tabs tabs-box">
+      @for (role of roles; track role.value) {
+        <a role="tab" class="tab" [class.tab-active]="customerService.role() === role.value" (click)="changeRole(role.value)">{{ role.label }}</a>
+      }
+    </div>
+    <div class="flex items-center gap-2">
+    <select class="select select-sm w-36" [ngModel]="customerService.status()" (ngModelChange)="changeStatus($event)" aria-label="Account status">
+      @for (opt of statusOptions; track opt.value) {
+        <option [ngValue]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select class="select select-sm w-44" [ngModel]="customerService.sort()" (ngModelChange)="changeSort($event)" aria-label="Sort customers">
+      @for (opt of sortOptions; track opt.value) {
+        <option [ngValue]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+    <app-customer-table [ngClass]="customerService.selectedCustomerId() ? 'md:col-span-7' : 'md:col-span-12'"></app-customer-table>
+    @if (customerService.selectedCustomerId(); as customerId) {
+      <app-customer-right-pane class="md:col-span-5" [customerId]="customerId"></app-customer-right-pane>
+    }
+  </div>
+</div>

@@ -1,0 +1,153 @@
+<div class="flex flex-col gap-4">
+  <app-top-pane page="contact"></app-top-pane>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div role="tablist" class="tabs tabs-box">
+      @for (tab of tabs; track tab.value) {
+        <a role="tab" class="tab gap-2" [class.tab-active]="contactService.status() === tab.value" (click)="changeStatus(tab.value)">
+          {{ tab.label }}
+          @if (count(tab.value); as n) {
+            <span class="badge badge-sm" [ngClass]="tab.value === 'open' ? 'badge-warning' : 'badge-ghost'">{{ n }}</span>
+          }
+        </a>
+      }
+    </div>
+    <div class="flex items-center gap-2">
+      <select class="select select-sm w-36" [ngModel]="contactService.who()" (ngModelChange)="changeWho($event)" aria-label="Who sent it">
+        @for (opt of whoOptions; track opt.value) {
+          <option [ngValue]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+      <select class="select select-sm w-44" [ngModel]="contactService.sort()" (ngModelChange)="changeSort($event)" aria-label="Sort messages">
+        @for (opt of sortOptions; track opt.value) {
+          <option [ngValue]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+    <div [ngClass]="contactService.selectedId() ? 'md:col-span-6' : 'md:col-span-12'">
+      @if (contactService.forms().length > 0) {
+        <div class="overflow-auto shadow-lg rounded-box max-h-[calc(100vh-260px)] h-fit bg-base-100" infiniteScroll
+             [infiniteScrollDistance]="2" [infiniteScrollThrottle]="300" [scrollWindow]="false" (scrolled)="onScroll()">
+          <ul class="divide-y divide-base-200">
+            @for (form of contactService.forms(); track form.id) {
+              <li>
+                <button type="button" class="w-full text-left px-4 py-3 hover:bg-base-200/60 flex flex-col gap-1 cursor-pointer"
+                        [ngClass]="{'bg-base-200': contactService.selectedId() === form.id}" (click)="select(form)">
+                  <span class="flex items-center gap-2 justify-between">
+                    <span class="font-semibold truncate">{{ form.subject }}</span>
+                    <span class="text-xs text-base-content/50 whitespace-nowrap">{{ form.last_message_at | date:'d MMM, HH:mm' }}</span>
+                  </span>
+                  <span class="flex items-center gap-2 text-sm text-base-content/70 flex-wrap">
+                    <span class="truncate">{{ form.name }} · {{ form.email }}</span>
+                    <span class="badge badge-sm badge-soft" [ngClass]="badgeClass(form.status)">{{ labels[form.status] }}</span>
+                    @if (form.is_guest) {
+                      <span class="badge badge-sm badge-ghost">Guest</span>
+                    }
+                    @if (form.reply_count) {
+                      <span class="text-xs text-base-content/50">
+                        <i class="fa-solid fa-reply"></i> {{ form.reply_count }} {{ form.reply_count === 1 ? 'reply' : 'replies' }}
+                      </span>
+                    }
+                    @if (form.status === 'open' && form.reply_count && !form.last_from_staff) {
+                      <span class="text-xs text-warning">Customer wrote back</span>
+                    }
+                  </span>
+                  @if (form.preview) {
+                    <span class="text-sm text-base-content/50 line-clamp-2">{{ form.preview }}</span>
+                  }
+                </button>
+              </li>
+            }
+            @if (contactService.isLoading()) {
+              <li class="text-center py-3"><span class="loading loading-spinner"></span></li>
+            }
+          </ul>
+        </div>
+      } @else if (contactService.isLoading()) {
+        <div class="text-center py-10"><span class="loading loading-spinner"></span></div>
+      } @else {
+        <app-no-data></app-no-data>
+      }
+    </div>
+
+    @if (contactService.selectedId()) {
+      <section class="md:col-span-6 bg-base-100 shadow-lg rounded-box flex flex-col max-h-[calc(100vh-260px)]" aria-label="Conversation">
+        @if (thread(); as t) {
+          <header class="p-4 border-b border-base-200 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h2 class="font-bold text-lg truncate">{{ t.subject }}</h2>
+                <p class="text-sm text-base-content/60 truncate">
+                  {{ t.name }} ·
+                  <a class="link" [href]="'mailto:' + t.email">{{ t.email }}</a>
+                  @if (!t.user_id) {
+                    <span class="badge badge-sm badge-ghost ms-1">Guest</span>
+                  }
+                </p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Close conversation" (click)="close()">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm text-base-content/60">Status</span>
+              <div class="join">
+                @for (s of statuses; track s) {
+                  <button type="button" class="btn btn-xs join-item" [class.btn-active]="t.status === s"
+                          [attr.aria-pressed]="t.status === s" (click)="setStatus(s)">{{ labels[s] }}</button>
+                }
+              </div>
+              <span class="grow"></span>
+              <app-alert-dialog type="error" title="Delete" icon_class="fa-solid fa-trash" btn_color="btn-error btn-soft" btn_size="btn-xs"
+                                header="Delete this message?" message="The message and every reply are removed for good, also from the customer's inbox."
+                                confirm_label="Delete" (callback)="remove()"></app-alert-dialog>
+            </div>
+          </header>
+
+          <ol class="flex-1 overflow-auto p-4 flex flex-col gap-3">
+            @for (m of t.messages; track m.id) {
+              <li class="flex flex-col max-w-[85%]" [ngClass]="m.from_staff ? 'self-end items-end' : 'self-start items-start'">
+                <span class="text-xs text-base-content/50 mb-1">
+                  {{ m.from_staff ? (m.author_name || 'Staff') : m.author_name }} · {{ m.created_at | date:'d MMM y, HH:mm' }}
+                </span>
+                <div class="rounded-box px-4 py-2 message-body text-sm"
+                     [ngClass]="m.from_staff ? 'bg-primary text-primary-content' : 'bg-base-200'">{{ m.body }}</div>
+              </li>
+            }
+          </ol>
+
+          <form class="p-4 border-t border-base-200 flex flex-col gap-2" (ngSubmit)="sendReply()">
+            @if (t.status === 'closed') {
+              <p class="text-xs text-base-content/60">This conversation is closed. Replying opens it again for the customer.</p>
+            }
+            @if (!t.user_id) {
+              <p class="text-xs text-base-content/60">This person has no account, so they won't see the reply in an inbox. Email them the answer too.</p>
+            }
+            <label class="sr-only" for="contact-reply">Reply</label>
+            <textarea id="contact-reply" name="reply" class="textarea w-full" rows="4" maxlength="4000"
+                      placeholder="Write your reply" [(ngModel)]="replyText"></textarea>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="label text-sm gap-2">
+                After sending, mark as
+                <select class="select select-sm w-32" name="replyStatus" [(ngModel)]="replyStatus">
+                  <option value="answered">Answered</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="sending() || !replyText.trim()">
+                @if (sending()) {
+                  <span class="loading loading-spinner loading-xs"></span>
+                }
+                Send reply
+              </button>
+            </div>
+          </form>
+        } @else if (threadLoading()) {
+          <div class="text-center py-10"><span class="loading loading-spinner"></span></div>
+        }
+      </section>
+    }
+  </div>
+</div>

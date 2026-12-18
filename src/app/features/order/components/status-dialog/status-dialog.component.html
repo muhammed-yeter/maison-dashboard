@@ -1,0 +1,98 @@
+<button class="btn btn-soft btn-sm whitespace-nowrap" type="button" [ngClass]="buttons[order.status]" (click)="open()">
+  <i class="fa-solid" [ngClass]="icons[order.status]"></i>
+  {{ order.status | orderStatus }}
+</button>
+
+<dialog #statusModal class="modal">
+  <div class="modal-box w-11/12 max-w-3xl">
+    <form method="dialog">
+      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+    </form>
+    @if (detail(); as d) {
+      <div class="flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-4 flex-wrap pe-8">
+          <app-customer-detail-card [customer]="{full_name: fullName(d), email: d.email, phone: d.ship_to.phone}"></app-customer-detail-card>
+          <div class="text-end">
+            <div class="font-bold font-mono">Order #{{ d.number }}</div>
+            <div class="text-sm text-base-content/50">{{ d.placed_at | date:'d MMM y, HH:mm' }}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-sm">
+          <span class="text-base-content/60">Now:</span>
+          <span class="badge badge-soft" [ngClass]="buttons[d.status].replace('btn-', 'badge-')">{{ d.status | orderStatus }}</span>
+          <span class="text-base-content/40">since {{ d.status_changed_at | date:'d MMM, HH:mm' }}</span>
+        </div>
+
+        @if (d.allowed_statuses.length) {
+          <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+            <legend class="fieldset-legend">Note (optional)</legend>
+            <input type="text" class="input w-full" [(ngModel)]="note" maxlength="300" placeholder="e.g. a tracking number"/>
+            <p class="label whitespace-normal">The customer sees this note on their order page and in their inbox.</p>
+          </fieldset>
+          <div class="flex flex-wrap gap-2">
+            @for (status of d.allowed_statuses; track status) {
+              @if (status === 'cancelled') {
+                <app-alert-dialog class="flex-1 flex" type="warning" [title]="'Cancelled'" icon_class="fa-solid fa-ban"
+                                  btn_color="btn-error btn-soft" btn_size="btn-lg flex-1" header="Cancel this order?"
+                                  message="Every line's quantity goes back into stock. A cancelled order can't be reopened."
+                                  confirm_label="Cancel order" [disabled]="saving() !== null" (callback)="setStatus(status)"></app-alert-dialog>
+              } @else {
+                <button class="btn btn-lg btn-soft flex-1" type="button" [ngClass]="buttons[status]" [disabled]="saving() !== null"
+                        (click)="setStatus(status)">
+                  @if (saving() === status) {
+                    <span class="loading loading-spinner"></span>
+                  } @else {
+                    <i class="fa-solid" [ngClass]="icons[status]"></i>
+                  }
+                  {{ status | orderStatus }}
+                </button>
+              }
+            }
+          </div>
+        } @else {
+          <div class="alert alert-soft text-sm">
+            <i class="fa-solid fa-lock"></i>
+            <span>This order is {{ d.status | orderStatus | lowercase }}, so its status can't change any more.</span>
+          </div>
+        }
+
+        @if (d.history.length) {
+          <div class="flex flex-col gap-1">
+            <div class="text-sm font-semibold">History</div>
+            <ul class="timeline timeline-vertical timeline-compact">
+              @for (entry of d.history; track $index; let first = $first; let last = $last) {
+                <li>
+                  @if (!first) {
+                    <hr/>
+                  }
+                  <div class="timeline-middle"><i class="fa-solid fa-circle text-[0.5rem] text-primary"></i></div>
+                  <div class="timeline-end timeline-box text-sm">
+                    <b>{{ entry.status | orderStatus }}</b>
+                    <span class="text-base-content/50"> · {{ entry.changed_at | date:'d MMM y, HH:mm' }}</span>
+                    @if (entry.changed_by) {
+                      <span class="text-base-content/50"> · {{ entry.changed_by }}</span>
+                    }
+                    @if (entry.note) {
+                      <div class="text-base-content/70">{{ entry.note }}</div>
+                    }
+                  </div>
+                  @if (!last) {
+                    <hr/>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    } @else if (loading()) {
+      <div class="flex justify-center p-8"><span class="loading loading-spinner loading-lg"></span></div>
+    } @else {
+      <p class="p-4 text-center text-base-content/60">This order couldn't load.</p>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>

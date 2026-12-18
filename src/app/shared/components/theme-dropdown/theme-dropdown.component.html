@@ -1,0 +1,34 @@
+<div title="Change Theme" class="dropdown dropdown-end block">
+  <div tabindex="0" role="button" class="btn btn-sm gap-1 btn-ghost" aria-label="Change Theme">
+    <div class="bg-base-100 border-base-content/10 grid shrink-0 grid-cols-2 gap-0.5 rounded-md border p-1">
+      <div class="bg-base-content size-1 rounded-full"></div>
+      <div class="bg-primary size-1 rounded-full"></div>
+      <div class="bg-secondary size-1 rounded-full"></div>
+      <div class="bg-accent size-1 rounded-full"></div>
+    </div>
+    <i class="fa-solid fa-chevron-down fa-xs"></i>
+  </div>
+  <div tabindex="0"
+       class="dropdown-content bg-base-200 text-base-content rounded-box top-px h-min max-h-[calc(100vh-8.6rem)] overflow-y-auto border border-white/5 shadow-2xl outline-1 outline-black/5 mt-12">
+    <ul class="menu w-56">
+      <li class="menu-title text-xs">Theme</li>
+      @for (theme of themes; track theme.value) {
+        <li>
+          <button class="gap-3 px-2" [appThemeToggle]="theme.value" (click)="setActiveTheme(theme.value)">
+            <div [attr.data-theme]="theme.value"
+                 class="bg-base-100 border-base-content/10 grid shrink-0 grid-cols-2 gap-0.5 rounded-md border p-1">
+              <div class="bg-base-content size-1 rounded-full"></div>
+              <div class="bg-primary size-1 rounded-full"></div>
+              <div class="bg-secondary size-1 rounded-full"></div>
+              <div class="bg-accent size-1 rounded-full"></div>
+            </div>
+            <div class="w-32 truncate">{{ theme.label }}</div>
+            @if (theme.value === activeTheme) {
+              <i class="fa-solid fa-check fa-xs"></i>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,159 @@
+<div class="flex flex-col gap-4">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <app-page-title [class]="'mb-0'" title="Promo codes"></app-page-title>
+    <button type="button" class="btn btn-primary rounded-box" (click)="openNew()">
+      <i class="fa-solid fa-plus"></i> New code
+    </button>
+  </div>
+  <p class="text-sm text-base-content/60 -mt-2">
+    Customers type a code at checkout. The shop checks it again when the order is placed, and a cancelled order gives the use back.
+  </p>
+
+  @if (promoCodeService.promos().length > 0) {
+    <div class="overflow-auto shadow-lg rounded-box bg-base-100">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>Code</th>
+          <th>Discount</th>
+          <th>Rules</th>
+          <th>Used</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (p of promoCodeService.promos(); track p.id) {
+            <tr>
+              <td>
+                <div class="font-mono font-bold">{{ p.code }}</div>
+                @if (p.description) {
+                  <div class="text-xs text-base-content/60 max-w-56">{{ p.description }}</div>
+                }
+              </td>
+              <td class="whitespace-nowrap font-semibold">{{ p.kind === 'percent' ? p.value + '%' : (p.value | money) }} off</td>
+              <td class="text-xs text-base-content/70">
+                @if (p.min_subtotal > 0) {
+                  <div>From {{ p.min_subtotal | money }}</div>
+                }
+                @if (p.starts_on || p.ends_on) {
+                  <div>
+                    {{ p.starts_on ? (p.starts_on | date:'d MMM y') : 'Now' }} – {{ p.ends_on ? (p.ends_on | date:'d MMM y') : 'no end' }}
+                  </div>
+                }
+                @if (p.once_per_customer) {
+                  <div>Once per customer</div>
+                }
+                @if (!p.min_subtotal && !p.starts_on && !p.ends_on && !p.once_per_customer) {
+                  <div>Any order</div>
+                }
+              </td>
+              <td class="whitespace-nowrap">
+                {{ p.used_count }}{{ p.max_uses ? ' of ' + p.max_uses : '' }}
+                @if (p.discount_given > 0) {
+                  <div class="text-xs text-base-content/60">{{ p.discount_given | money }} given</div>
+                }
+              </td>
+              <td>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" class="toggle toggle-sm toggle-success" [checked]="p.is_active" (change)="toggle(p)"
+                         [attr.aria-label]="(p.is_active ? 'Switch off ' : 'Switch on ') + p.code"/>
+                  <span class="badge badge-sm badge-soft" [ngClass]="stateClass(p.state)">{{ labels[p.state] }}</span>
+                </label>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <button type="button" class="btn btn-ghost btn-xs" (click)="openEdit(p)"><i class="fa-solid fa-pen"></i> Edit</button>
+                @if (p.order_count === 0 && p.used_count === 0) {
+                  <app-alert-dialog type="error" title="" icon_class="fa-solid fa-trash" btn_color="btn-ghost text-error"
+                                    btn_size="btn-xs" [header]="'Delete ' + p.code + '?'"
+                                    message="Customers can't use it any more." confirm_label="Delete" (callback)="remove(p)"></app-alert-dialog>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (promoCodeService.isLoading() || !promoCodeService.loaded()) {
+    <div class="skeleton h-48 rounded-box"></div>
+  } @else {
+    <app-no-data desc="No promo codes yet."></app-no-data>
+  }
+</div>
+
+<dialog #formDialog class="modal" aria-labelledby="promo-form-title">
+  <div class="modal-box max-w-2xl">
+    <h3 id="promo-form-title" class="font-bold text-lg mb-4">{{ editingId === null ? 'New promo code' : 'Edit ' + form.code }}</h3>
+    <form class="grid sm:grid-cols-2 gap-x-4" (ngSubmit)="save()">
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Code</legend>
+        <input type="text" class="input w-full font-mono uppercase" name="code" [(ngModel)]="form.code" maxlength="30"
+               [readonly]="codeLocked" placeholder="SPRING15"/>
+        @if (codeLocked) {
+          <p class="label whitespace-normal">Orders used this code, so it can't be renamed.</p>
+        }
+        <app-field-error [errors]="errors()" field="code"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Note for customers</legend>
+        <input type="text" class="input w-full" name="description" [(ngModel)]="form.description" maxlength="160"
+               placeholder="15% off the spring edit"/>
+        <p class="label">Shown at checkout when the code works.</p>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Discount</legend>
+        <div class="join w-full">
+          <select class="select join-item w-36" name="kind" [(ngModel)]="form.kind" aria-label="Kind of discount">
+            <option value="percent">Percent</option>
+            <option value="fixed">Fixed amount</option>
+          </select>
+          <input type="number" class="input join-item w-full" name="value" [(ngModel)]="form.value" min="0.01"
+                 [max]="form.kind === 'percent' ? 100 : null" step="0.01" aria-label="Discount value"/>
+        </div>
+        <app-field-error [errors]="errors()" field="value"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Minimum order</legend>
+        <input type="number" class="input w-full" name="min_subtotal" [(ngModel)]="form.min_subtotal" min="0" step="0.01" placeholder="None"/>
+        <p class="label">The bag's total before delivery.</p>
+        <app-field-error [errors]="errors()" field="min_subtotal"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Starts on</legend>
+        <input type="date" class="input w-full" name="starts_on" [(ngModel)]="form.starts_on"/>
+        <app-field-error [errors]="errors()" field="starts_on"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Ends on</legend>
+        <input type="date" class="input w-full" name="ends_on" [(ngModel)]="form.ends_on"/>
+        <p class="label">The code works until the end of this day (UTC).</p>
+        <app-field-error [errors]="errors()" field="ends_on"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Uses in total</legend>
+        <input type="number" class="input w-full" name="max_uses" [(ngModel)]="form.max_uses" min="1" step="1" placeholder="No limit"/>
+        <app-field-error [errors]="errors()" field="max_uses"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset justify-end gap-3 pb-2">
+        <label class="label cursor-pointer gap-2">
+          <input type="checkbox" class="checkbox checkbox-sm" name="once_per_customer" [(ngModel)]="form.once_per_customer"/>
+          Once per customer
+        </label>
+        <label class="label cursor-pointer gap-2">
+          <input type="checkbox" class="toggle toggle-sm toggle-success" name="is_active" [(ngModel)]="form.is_active"/>
+          Switched on
+        </label>
+      </fieldset>
+      <div class="modal-action sm:col-span-2">
+        <button type="button" class="btn btn-ghost" (click)="closeForm()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ editingId === null ? 'Add code' : 'Save' }}
+        </button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+</dialog>

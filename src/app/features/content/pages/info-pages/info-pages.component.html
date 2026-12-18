@@ -1,0 +1,127 @@
+<div class="flex flex-col gap-4 max-w-7xl">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <app-page-title [class]="'mb-0'" title="Info pages"></app-page-title>
+    @if (draft) {
+      <div class="flex items-center gap-2">
+        @if (isDirty()) {
+          <span class="text-xs text-warning">Not saved</span>
+          <button type="button" class="btn btn-ghost rounded-box" (click)="discard()">Undo changes</button>
+        }
+        <button type="button" class="btn btn-primary rounded-box" (click)="save()" [disabled]="saving() || !isDirty()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Save
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (pages().length) {
+    <div class="grid lg:grid-cols-12 gap-6">
+      <nav class="lg:col-span-3" aria-label="Pages">
+        <ul class="menu bg-base-100 rounded-box shadow w-full">
+          @for (p of pages(); track p.page_key) {
+            <li>
+              <a [ngClass]="{'menu-active': selected()?.page_key === p.page_key}" (click)="open(p)">
+                <span class="flex flex-col">
+                  <span class="font-medium">{{ p.name }}</span>
+                  <span class="text-xs text-base-content/50">
+                    {{ p.updated_at ? 'Saved ' + (p.updated_at | date:'d MMM y') : 'Not set up' }}
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        <div class="bg-base-100 rounded-box shadow p-4 mt-4 text-xs text-base-content/70">
+          <p class="font-semibold mb-2">Words the shop fills in</p>
+          <ul class="flex flex-col gap-1">
+            @for (ph of placeholders; track ph.token) {
+              <li><code class="font-mono text-primary">{{ ph.token }}</code> {{ ph.meaning }}</li>
+            }
+          </ul>
+          <p class="mt-2">Use them so the text stays right when the settings change.</p>
+        </div>
+      </nav>
+
+      @if (draft && selected(); as page) {
+        <section class="lg:col-span-9 flex flex-col gap-4" [attr.aria-label]="page.name">
+          <div class="bg-base-100 rounded-box shadow p-5 grid sm:grid-cols-2 gap-x-4">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Small heading above the title</legend>
+              <input type="text" class="input w-full" [(ngModel)]="draft.eyebrow" maxlength="80"/>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">"Last updated" label</legend>
+              <input type="text" class="input w-full" [(ngModel)]="draft.updated" maxlength="40" placeholder="December 2026"/>
+              <p class="label">Leave empty to hide it.</p>
+            </fieldset>
+            <fieldset class="fieldset sm:col-span-2">
+              <legend class="fieldset-legend">Title</legend>
+              <input type="text" class="input w-full" [(ngModel)]="draft.title" maxlength="160"/>
+              <app-field-error [errors]="errors()" field="title"></app-field-error>
+            </fieldset>
+            <fieldset class="fieldset sm:col-span-2">
+              <legend class="fieldset-legend">Introduction</legend>
+              <textarea class="textarea w-full" rows="3" [(ngModel)]="draft.intro" maxlength="600"></textarea>
+            </fieldset>
+            <div class="sm:col-span-2 flex items-center justify-between gap-2 flex-wrap">
+              <label class="label cursor-pointer gap-2">
+                <input type="checkbox" class="toggle toggle-sm" [(ngModel)]="draft.accordion"/>
+                Show sections as questions that open (like the FAQ)
+              </label>
+              <a class="link link-hover text-sm" [href]="shopLink(page)" target="_blank" rel="noopener">
+                Open in the shop <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+              </a>
+            </div>
+          </div>
+
+          @for (s of draft.sections; track $index; let i = $index, first = $first, last = $last) {
+            <div class="bg-base-100 rounded-box shadow p-5 flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="badge badge-ghost">{{ i + 1 }}</span>
+                <input type="text" class="input w-full font-semibold" [(ngModel)]="s.heading" maxlength="160"
+                       [placeholder]="draft.accordion ? 'Question' : 'Heading'" [attr.aria-label]="'Section ' + (i + 1) + ' heading'"/>
+                <div class="join">
+                  <button type="button" class="btn btn-sm btn-ghost join-item" [disabled]="first" (click)="move(i, -1)" aria-label="Move up">
+                    <i class="fa-solid fa-arrow-up"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost join-item" [disabled]="last" (click)="move(i, 1)" aria-label="Move down">
+                    <i class="fa-solid fa-arrow-down"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost join-item text-error" (click)="removeSection(i)" aria-label="Remove section">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+              <app-field-error [errors]="errors()" [field]="'sections[' + i + '].heading'"></app-field-error>
+              <div class="grid md:grid-cols-2 gap-4">
+                <fieldset class="fieldset">
+                  <legend class="fieldset-legend">{{ draft.accordion ? 'Answer' : 'Text' }}</legend>
+                  <textarea class="textarea w-full" rows="5" [(ngModel)]="s.bodyText"></textarea>
+                  <p class="label">Leave an empty line between paragraphs.</p>
+                  <app-field-error [errors]="errors()" [field]="'sections[' + i + '].body'" [prefix]="true"></app-field-error>
+                </fieldset>
+                <fieldset class="fieldset">
+                  <legend class="fieldset-legend">Points (optional)</legend>
+                  <textarea class="textarea w-full" rows="5" [(ngModel)]="s.listText"></textarea>
+                  <p class="label">One point per line. They show as a list under the text.</p>
+                  <app-field-error [errors]="errors()" [field]="'sections[' + i + '].list'" [prefix]="true"></app-field-error>
+                </fieldset>
+              </div>
+            </div>
+          }
+          <app-field-error [errors]="errors()" field="sections"></app-field-error>
+          <button type="button" class="btn btn-soft rounded-box w-fit" (click)="addSection()" [disabled]="draft.sections.length >= 30">
+            <i class="fa-solid fa-plus"></i> {{ draft.accordion ? 'Add a question' : 'Add a section' }}
+          </button>
+        </section>
+      }
+    </div>
+  } @else if (loading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data desc="The pages couldn't load. Check that the API is running."></app-no-data>
+  }
+</div>

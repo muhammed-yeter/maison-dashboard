@@ -1,0 +1,28 @@
+<div class="bg-base-100 rounded-box border border-base-300 shadow p-5 flex flex-col gap-4 h-full">
+  <div class="flex items-center justify-between gap-3">
+    <span class="text-sm font-semibold text-base-content/60">{{ label }}</span>
+    <span class="rounded-box size-10 flex items-center justify-center shrink-0" [ngClass]="icon_color">
+      <i class="fa-solid" [ngClass]="icon"></i>
+    </span>
+  </div>
+  <div class="text-3xl font-bold tracking-tight">{{ value }}</div>
+  <div class="flex items-center gap-2 flex-wrap text-xs text-base-content/50">
+    @if (change !== undefined) {
+      @if (change === null) {
+        <span class="badge badge-sm bg-base-300 border-0 font-semibold">New</span>
+      } @else {
+        <span class="badge badge-sm badge-soft font-semibold"
+              [ngClass]="change >= 0 ? 'badge-success' : 'badge-error'">
+          <i class="fa-solid fa-xs" [ngClass]="change >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'"></i>
+          {{ change > 0 ? '+' : '' }}{{ change | number:'1.0-1' }}%
+        </span>
+      }
+      @if (change_label) {
+        <span>{{ change_label }}</span>
+      }
+    }
+    @if (hint) {
+      <span>{{ hint }}</span>
+    }
+  </div>
+</div>

@@ -1,0 +1,48 @@
+@if (collectionService.collections().length > 0) {
+  <div class="overflow-auto shadow-lg rounded-box max-h-[calc(100vh-200px)] h-fit">
+    <table class="table table-pin-rows bg-base-100">
+      <thead>
+      <tr>
+        <th>Collection</th>
+        <th>Details</th>
+        <th>Products</th>
+        <th>Order</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (col of collectionService.collections(); track col.id) {
+          <tr>
+            <td class="w-44">
+              <app-product-image [src]="col.hero.src" [alt]="col.hero.alt" [fit_to_box]="col.hero.fit_to_box" size_class="h-20 w-36"></app-product-image>
+            </td>
+            <td>
+              @if (col.kicker) {
+                <div class="text-xs uppercase tracking-wider text-base-content/50">{{ col.kicker }}</div>
+              }
+              <div class="font-bold flex items-center gap-2">{{ col.name }}
+                @if (!col.is_published) { <span class="badge badge-sm badge-warning badge-soft">Draft</span> }
+              </div>
+              <div class="text-xs font-mono text-base-content/50">#{{ col.id }}</div>
+              @if (col.intro) {
+                <div class="text-sm text-base-content/70 line-clamp-2 max-w-md">{{ col.intro }}</div>
+              }
+            </td>
+            <td><span class="badge badge-soft badge-neutral">{{ col.product_count ?? col.product_ids.length }}</span></td>
+            <td><span class="badge bg-base-300 border-0 font-bold">{{ col.sort_order }}</span></td>
+            <td class="text-right">
+              <div class="flex justify-end gap-1">
+                <app-bulk-discount-btn target="collection" [id]="col.id!" [name]="col.name"></app-bulk-discount-btn>
+                <app-update-collection-btn [collection]="col"></app-update-collection-btn>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (collectionService.loaded()) {
+  <app-no-data desc="No collections yet. Create the first one."></app-no-data>
+} @else {
+  <div class="skeleton h-48 rounded-box"></div>
+}

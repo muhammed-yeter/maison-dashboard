@@ -1,0 +1,4 @@
+<button class="btn btn-sm btn-circle btn-ghost tooltip tooltip-bottom" data-tip="Reload" type="button"
+        [disabled]="loading" (click)="reload.emit()">
+  <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading"></i>
+</button>

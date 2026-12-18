@@ -1,0 +1,356 @@
+<div class="p-4 flex flex-col gap-2 bg-base-100 border-b border-base-300 sticky top-0 z-20">
+  <div class="flex items-center justify-between gap-2">
+    <app-page-title [title]="isUpdate ? (product.name || 'Product') : 'Create Product'" [class]="'mb-0 line-clamp-1'"></app-page-title>
+    <button class="btn btn-sm btn-circle btn-ghost" type="button" (click)="closed.emit()" aria-label="Close">✕</button>
+  </div>
+  <div class="flex items-center overflow-x-auto no-scrollbar">
+    @for (tab of tabs; track tab.key) {
+      <app-button-tab [title]="tab.title" [is_active]="activeTab() === tab.key" [badge]="tabHasErrors(tab.key) ? '!' : null"
+                      (click)="activeTab.set(tab.key)"></app-button-tab>
+    }
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="p-4 flex flex-col gap-4">
+    <div class="skeleton h-24 rounded-box"></div>
+    <div class="skeleton h-40 rounded-box"></div>
+  </div>
+} @else {
+  <div class="p-4 flex flex-col gap-4">
+
+    <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'details'">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Name</legend>
+        <input type="text" class="input w-full" [(ngModel)]="product.name" placeholder="Wool overcoat" maxlength="160"/>
+        <app-field-error [errors]="errors()" field="name"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Shown in</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (gender of ['women', 'men', 'unisex']; track gender) {
+            <button type="button" class="btn btn-sm capitalize" (click)="product.gender = $any(gender)"
+                    [ngClass]="product.gender === gender ? 'btn-primary' : 'btn-soft'">{{ gender }}</button>
+          }
+        </div>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Description</legend>
+        <textarea class="textarea w-full h-28" [(ngModel)]="product.description"></textarea>
+        <app-field-error [errors]="errors()" field="description"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Details</legend>
+        <app-chip-input [values]="product.details" (valuesChange)="product.details = $event"
+                        placeholder="100% merino wool, then Enter"></app-chip-input>
+        <app-field-error [errors]="errors()" field="details" [prefix]="true"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Care</legend>
+        <textarea class="textarea w-full h-20" [(ngModel)]="product.care" placeholder="Dry clean only"></textarea>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Options</legend>
+        <label class="label cursor-pointer justify-between text-base-content">
+          <span>Show on the shop</span>
+          <input type="checkbox" class="toggle toggle-success" [(ngModel)]="product.is_active"/>
+        </label>
+        <label class="label cursor-pointer justify-between text-base-content">
+          <span>Mark as new</span>
+          <input type="checkbox" class="toggle toggle-accent" [(ngModel)]="product.is_new"/>
+        </label>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'category'">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Category</legend>
+        @if (categoryService.categories().length) {
+          <div class="grid grid-cols-2 gap-2" [ngClass]="isUpdate ? 'sm:grid-cols-3' : 'sm:grid-cols-4'">
+            @for (cat of categoryService.categories(); track cat.id) {
+              <app-category-button [title]="cat.name" [selected]="product.category_id === cat.id"
+                                   (pressed)="selectCategory(cat.id)"></app-category-button>
+            }
+          </div>
+        } @else {
+          <app-no-data desc="No categories yet. Create one under Categories first."></app-no-data>
+        }
+        <app-field-error [errors]="errors()" field="category_id"></app-field-error>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Collections</legend>
+        @if (collectionService.collections().length) {
+          <div class="flex flex-wrap gap-2">
+            @for (col of collectionService.collections(); track col.id) {
+              <button type="button" class="badge badge-lg cursor-pointer" (click)="toggleCollection(col.id)"
+                      [ngClass]="col.id !== undefined && product.collection_ids.includes(col.id) ? 'badge-success' : 'bg-base-100 border-base-300'">
+                @if (col.id !== undefined && product.collection_ids.includes(col.id)) {
+                  <i class="fa-solid fa-check fa-xs"></i>
+                }
+                {{ col.name }}
+              </button>
+            }
+          </div>
+          <p class="label whitespace-normal">A product added to a collection goes to the end of it.</p>
+        } @else {
+          <p class="label">No collections yet.</p>
+        }
+        <app-field-error [errors]="errors()" field="collection_ids" [prefix]="true"></app-field-error>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'pricing'">
+      <div class="grid gap-4" [ngClass]="isUpdate ? 'grid-cols-1' : 'md:grid-cols-2'">
+        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+          <legend class="fieldset-legend">Price</legend>
+          <label class="input w-full">
+            <span class="label">{{ settingsService.currency() }}</span>
+            <input type="number" min="0" step="0.01" [(ngModel)]="product.price" placeholder="0.00"/>
+          </label>
+          <app-field-error [errors]="errors()" field="price"></app-field-error>
+        </fieldset>
+        <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+          <legend class="fieldset-legend">Discount</legend>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm" (click)="setDiscountType(null)"
+                    [ngClass]="!product.discount_type ? 'btn-primary' : 'btn-soft'">None</button>
+            <button type="button" class="btn btn-sm" (click)="setDiscountType('price')"
+                    [ngClass]="product.discount_type === 'price' ? 'btn-primary' : 'btn-soft'">Amount off</button>
+            <button type="button" class="btn btn-sm" (click)="setDiscountType('percentage')"
+                    [ngClass]="product.discount_type === 'percentage' ? 'btn-primary' : 'btn-soft'">Percent off</button>
+          </div>
+          @if (product.discount_type) {
+            <label class="input w-full">
+              <span class="label">{{ product.discount_type === 'percentage' ? '%' : settingsService.currency() }}</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="product.discount_amount"
+                     [placeholder]="product.discount_type === 'percentage' ? '10' : '10.00'"/>
+            </label>
+            @if (finalPrice() !== null && finalPrice() !== product.price) {
+              <p class="label whitespace-normal">The shop shows
+                <span class="line-through">{{ product.price | money }}</span>&nbsp;<strong>{{ finalPrice() | money }}</strong>.</p>
+            }
+          }
+          <app-field-error [errors]="errors()" field="discount_type"></app-field-error>
+          <app-field-error [errors]="errors()" field="discount_amount"></app-field-error>
+        </fieldset>
+      </div>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Price by colour</legend>
+        @if (product.colours.length) {
+          <div class="flex flex-col gap-2">
+            @for (colour of product.colours; track $index; let i = $index) {
+              <div class="flex items-center gap-3">
+                <span class="size-5 rounded-full border border-base-300 shrink-0" [style.background]="colour.hex"></span>
+                <span class="w-32 truncate">{{ colour.name || 'Unnamed colour' }}</span>
+                <label class="input input-sm flex-1">
+                  <span class="label">{{ settingsService.currency() }}</span>
+                  <input type="number" min="0" step="0.01" [(ngModel)]="colour.price_override" placeholder="Same as the price"/>
+                </label>
+              </div>
+              <app-field-error [errors]="errors()" [field]="'colours[' + i + '].price_override'"></app-field-error>
+            }
+          </div>
+        } @else {
+          <p class="label">Add colours on the Variants tab to set a different price for one.</p>
+        }
+      </fieldset>
+    </div>
+
+    <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'variants'">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Sizes</legend>
+        <app-chip-input [values]="product.sizes" (valuesChange)="setSizes($event)" [upper]="true"
+                        placeholder="S, M, L or 32, then Enter"></app-chip-input>
+        <p class="label whitespace-normal">Sizes show on the shop in this order. Removing a size deletes its variants and their stock.</p>
+        <app-field-error [errors]="errors()" field="sizes" [prefix]="true"></app-field-error>
+      </fieldset>
+
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Colours</legend>
+        <div class="flex flex-col gap-2">
+          @for (colour of product.colours; track $index; let i = $index) {
+            <div class="flex items-center gap-2 flex-wrap bg-base-100 rounded-box border border-base-300 p-2">
+              <div class="tooltip" data-tip="Main colour">
+                <input type="radio" class="radio radio-primary radio-sm" [checked]="colour.is_main" (change)="setMainColour(i)"
+                       [attr.name]="'main-colour-' + (product.id ?? 'new')" aria-label="Main colour"/>
+              </div>
+              <input type="color" class="h-9 w-11 cursor-pointer rounded-field border border-base-300 bg-transparent"
+                     [(ngModel)]="colour.hex" aria-label="Colour"/>
+              <input type="text" class="input input-sm w-24 font-mono" [(ngModel)]="colour.hex" maxlength="7" aria-label="Hex code"/>
+              <input type="text" class="input input-sm flex-1 min-w-32" [ngModel]="colour.name"
+                     (ngModelChange)="renameColour(colour, $event)" placeholder="Colour name" aria-label="Colour name"/>
+              <app-alert-dialog type="warning" icon_class="fa-solid fa-trash" btn_color="bg-error/30 text-error hover:btn-error"
+                                btn_size="btn-sm btn-circle" header="Remove this colour?"
+                                message="Its variants and their stock go when you save. Past orders keep their copied details."
+                                (callback)="removeColour(i)"></app-alert-dialog>
+            </div>
+            <app-field-error [errors]="errors()" [field]="'colours[' + i + '].name'"></app-field-error>
+            <app-field-error [errors]="errors()" [field]="'colours[' + i + '].hex'"></app-field-error>
+          }
+          <button type="button" class="btn btn-sm btn-soft w-fit" (click)="addColour()">
+            <i class="fa-solid fa-plus"></i> Add colour
+          </button>
+        </div>
+        <p class="label whitespace-normal">The main colour is the one the shop shows first. Renaming a colour keeps its stock and SKUs.</p>
+        <app-field-error [errors]="errors()" field="colours"></app-field-error>
+      </fieldset>
+
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Stock and SKUs</legend>
+        @if (product.variants.length) {
+          <div class="flex items-center gap-2 flex-wrap mb-2">
+            <span class="text-sm">Set every variant to</span>
+            <input type="number" min="0" step="1" class="input input-sm w-24" [(ngModel)]="bulkStock" aria-label="Stock for every variant"/>
+            <button type="button" class="btn btn-sm btn-soft" (click)="applyBulkStock()" [disabled]="bulkStock === null">Apply</button>
+            <span class="ms-auto badge bg-base-300 border-0 font-bold">{{ total_stock() }} in stock</span>
+          </div>
+          <div class="flex flex-col gap-3">
+            @for (colour of product.colours; track $index) {
+              @if (colour.name.trim()) {
+                <div class="bg-base-100 rounded-box border border-base-300 overflow-hidden">
+                  <div class="flex items-center gap-2 px-3 py-2 border-b border-base-300 font-semibold text-sm">
+                    <span class="size-4 rounded-full border border-base-300" [style.background]="colour.hex"></span>
+                    {{ colour.name }}
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                      <thead>
+                      <tr>
+                        <th>Size</th>
+                        <th>SKU</th>
+                        <th class="w-28">Stock</th>
+                      </tr>
+                      </thead>
+                      <tbody>
+                        @for (variant of variantsOf(colour); track variant.size) {
+                          <tr>
+                            <td class="font-bold">{{ variant.size }}</td>
+                            <td>
+                              <input type="text" class="input input-xs w-full font-mono uppercase" [(ngModel)]="variant.sku"
+                                     placeholder="Made when saved" aria-label="SKU"/>
+                            </td>
+                            <td>
+                              <input type="number" min="0" step="1" class="input input-xs w-full" [(ngModel)]="variant.stock"
+                                     [ngClass]="{'input-error': variant.stock === 0, 'input-warning': variant.stock > 0 && variant.stock <= 5}"
+                                     aria-label="Stock"/>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+          <p class="label whitespace-normal">An empty SKU gets one like MS-019-NAVY-M when you save.</p>
+        } @else {
+          <p class="label whitespace-normal">Add sizes and named colours to get one variant per colour and size.</p>
+        }
+        <app-field-error [errors]="errors()" field="variants" [prefix]="true"></app-field-error>
+      </fieldset>
+    </div>
+
+    <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'images'">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Pictures</legend>
+        <p class="label whitespace-normal mb-2">Paste picture links (the API stores links, not files). Tie a picture to a colour and
+          the shop shows it when a shopper picks that colour. Pictures for All colours show for colours without their own. The first
+          picture of the main colour is the one the shop's lists show.</p>
+        <app-field-error [errors]="errors()" [field]="'images'"></app-field-error>
+        @if (colourNames().length) {
+          <div class="flex flex-wrap gap-2 mb-2" aria-label="Pictures per colour">
+            <span class="badge badge-soft badge-neutral">All colours: {{ sharedImages() }}</span>
+            @for (c of product.colours; track $index) {
+              @if (c.name.trim()) {
+                <button type="button" class="badge gap-1 cursor-pointer" [class.badge-warning]="!imagesOf(c.name) && !sharedImages()"
+                        [class.badge-soft]="true" (click)="addImage(c.name.trim())" [title]="'Add a picture for ' + c.name">
+                  <span class="inline-block size-3 rounded-full border border-base-300" [style.background]="c.hex"></span>
+                  {{ c.name }}: {{ imagesOf(c.name) }} <i class="fa-solid fa-plus text-[10px]"></i>
+                </button>
+              }
+            }
+          </div>
+        }
+        <div class="flex flex-col gap-2">
+          @for (image of product.images; track $index; let i = $index; let first = $first; let last = $last) {
+            <div class="flex gap-3 bg-base-100 rounded-box border border-base-300 p-2">
+              <app-product-image [src]="image.url" [alt]="image.alt" [fit_to_box]="image.fit_to_box" size_class="h-28 w-24"></app-product-image>
+              <div class="flex flex-col gap-2 flex-1 min-w-0">
+                <div class="flex gap-2">
+                  <input type="url" class="input input-sm flex-1 min-w-0" [(ngModel)]="image.url" placeholder="https://res.cloudinary.com/..." aria-label="Picture link"/>
+                  <app-image-upload label="Replace" size_class="btn-sm" (uploaded)="useUploaded(i, $event)"></app-image-upload>
+                </div>
+                <app-field-error [errors]="errors()" [field]="'images[' + i + '].url'"></app-field-error>
+                <input type="text" class="input input-sm w-full" [(ngModel)]="image.alt" placeholder="Describe the picture"
+                       aria-label="Picture description"/>
+                <label class="select select-sm w-full">
+                  <span class="label">Colour</span>
+                  <select [(ngModel)]="image.colour" aria-label="Colour this picture shows">
+                    <option [ngValue]="null">All colours</option>
+                    @for (name of colourNames(); track name) {
+                      <option [ngValue]="name">{{ name }}</option>
+                    }
+                    @if (image.colour && !colourNames().includes(image.colour)) {
+                      <option [ngValue]="image.colour" disabled>{{ image.colour }} (removed)</option>
+                    }
+                  </select>
+                </label>
+                <app-field-error [errors]="errors()" [field]="'images[' + i + '].colour'"></app-field-error>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="input input-sm w-32"><span class="label">W</span><input type="number" min="1" [(ngModel)]="image.width"/></label>
+                  <label class="input input-sm w-32"><span class="label">H</span><input type="number" min="1" [(ngModel)]="image.height"/></label>
+                  <label class="label cursor-pointer gap-2 text-sm">
+                    <input type="checkbox" class="toggle toggle-sm toggle-primary" [(ngModel)]="image.fit_to_box" aria-label="Fit to box"/>
+                    Fit to box
+                  </label>
+                  <div class="ms-auto flex items-center gap-1">
+                    <button type="button" class="btn btn-xs btn-ghost btn-circle" [disabled]="first" (click)="moveImage(i, -1)" aria-label="Move up">
+                      <i class="fa-solid fa-arrow-up"></i></button>
+                    <button type="button" class="btn btn-xs btn-ghost btn-circle" [disabled]="last" (click)="moveImage(i, 1)" aria-label="Move down">
+                      <i class="fa-solid fa-arrow-down"></i></button>
+                    <button type="button" class="btn btn-xs btn-circle bg-error/30 text-error hover:btn-error" (click)="removeImage(i)"
+                            aria-label="Remove picture"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+          <div class="flex flex-wrap gap-2">
+            <app-image-upload label="Upload picture" (uploaded)="addUploaded($event)"></app-image-upload>
+            @for (name of colourNames(); track name) {
+              <app-image-upload [label]="'Upload for ' + name" (uploaded)="addUploaded($event, name)"></app-image-upload>
+            }
+            <button type="button" class="btn btn-sm btn-ghost w-fit" (click)="addImage(null)">
+              <i class="fa-solid fa-link"></i> Add by link
+            </button>
+          </div>
+        </div>
+        <app-field-error [errors]="errors()" field="images"></app-field-error>
+      </fieldset>
+    </div>
+
+    @if (errorCount() > 0) {
+      <div role="alert" class="alert alert-error alert-soft text-sm">
+        <i class="fa-solid fa-circle-xmark"></i>
+        <span>{{ errorCount() }} {{ errorCount() === 1 ? 'field needs' : 'fields need' }} a fix. Tabs with a ! hold them.</span>
+      </div>
+    }
+  </div>
+}
+
+<div class="p-4 flex items-center bg-base-100 border-t border-base-300 sticky bottom-0 z-20"
+     [ngClass]="isUpdate ? 'justify-between' : 'justify-end'">
+  @if (isUpdate) {
+    <app-alert-dialog type="error" title="Delete" icon_class="fa-solid fa-trash" btn_color="btn-error btn-soft"
+                      btn_size="btn-sm" header="Delete this product for good?"
+                      message="It leaves shoppers' bags and wishlists, and past orders keep their lines. To stop selling it but keep it, hide it from the shop instead."
+                      confirm_label="Delete" [disabled]="deleting() || loading()" (callback)="deleteProduct()"></app-alert-dialog>
+  }
+  <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving() || loading()">
+    @if (saving()) {
+      <span class="loading loading-spinner loading-sm"></span>
+    }
+    {{ isUpdate ? 'Save Changes' : 'Create Product' }}
+  </button>
+</div>

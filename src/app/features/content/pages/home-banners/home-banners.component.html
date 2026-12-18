@@ -1,0 +1,87 @@
+<div class="flex flex-col gap-4 max-w-6xl">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <app-page-title [class]="'mb-0'" title="Home banners"></app-page-title>
+    <a class="btn btn-ghost rounded-box" [href]="shopUrl + '/'" target="_blank" rel="noopener">
+      Open the home page <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else if (failed()) {
+    <app-no-data desc="The banners couldn't load. Check that the API is running."></app-no-data>
+  } @else {
+    @for (card of cards; track card.placement) {
+      <section class="bg-base-100 rounded-box shadow p-5 flex flex-col gap-4" [attr.aria-label]="card.name">
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-lg font-semibold">{{ card.name }}</h2>
+            <p class="text-sm text-base-content/60 max-w-2xl">{{ card.help }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            @if (card.placement === 'feature') {
+              <label class="label cursor-pointer gap-2 me-2">
+                <input type="checkbox" class="toggle toggle-sm toggle-success" [(ngModel)]="card.draft.is_active"/>
+                {{ card.draft.is_active ? 'Shown' : 'Hidden' }}
+              </label>
+            }
+            @if (isDirty(card)) {
+              <span class="text-xs text-warning">Not saved</span>
+              <button type="button" class="btn btn-ghost btn-sm rounded-box" (click)="discard(card)">Undo changes</button>
+            }
+            <button type="button" class="btn btn-primary btn-sm rounded-box" (click)="save(card)" [disabled]="card.saving || !isDirty(card)">
+              @if (card.saving) {
+                <span class="loading loading-spinner loading-xs"></span>
+              }
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-5 gap-6">
+          <div class="lg:col-span-2">
+            <div class="relative aspect-[4/3] rounded-box overflow-hidden bg-base-200 flex items-center justify-center">
+              @if (preview(chosen(card)); as src) {
+                <img [src]="src" [alt]="chosen(card)?.hero?.alt ?? ''" class="absolute inset-0 w-full h-full" [class.object-contain]="chosen(card)?.hero?.fit_to_box" [class.object-cover]="!chosen(card)?.hero?.fit_to_box"/>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                <div class="absolute bottom-0 p-4 text-white">
+                  <p class="text-xs uppercase tracking-widest opacity-80">{{ chosen(card)?.kicker }}</p>
+                  <p class="text-lg font-semibold">{{ chosen(card)?.name }}</p>
+                </div>
+              } @else {
+                <div class="text-center text-base-content/50 text-sm p-4">
+                  <i class="fa-regular fa-image text-3xl mb-2"></i>
+                  <p>{{ card.draft.collection_id ? 'This collection has no cover picture' : 'No collection chosen' }}</p>
+                </div>
+              }
+            </div>
+            @if (card.updated_at) {
+              <p class="text-xs text-base-content/50 mt-2">Saved {{ card.updated_at | date:'d MMM y, HH:mm' }}</p>
+            }
+          </div>
+
+          <div class="lg:col-span-3 flex flex-col gap-2">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Collection</legend>
+              <select class="select w-full" [(ngModel)]="card.draft.collection_id">
+                <option [ngValue]="null" disabled>Pick a collection</option>
+                @for (c of collections(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.name }}{{ c.is_published ? '' : ' (draft)' }}</option>
+                }
+              </select>
+              <app-field-error [errors]="card.errors" field="collection_id"></app-field-error>
+              @if (chosen(card); as c) {
+                @if (!c.is_published) {
+                  <p class="label text-warning whitespace-normal">This collection is a draft, so the shop won't show it yet.</p>
+                }
+                @if (c.intro) {
+                  <p class="text-sm text-base-content/70 mt-2">{{ c.intro }}</p>
+                }
+              }
+            </fieldset>
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

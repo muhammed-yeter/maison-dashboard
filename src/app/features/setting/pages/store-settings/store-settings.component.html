@@ -1,0 +1,99 @@
+<div class="flex flex-col gap-4 max-w-6xl">
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-12">
+    <app-top-pane page="store_settings"></app-top-pane>
+    <div class="flex items-center gap-3">
+      @if (model?.updated_at) {
+        <span class="text-xs text-base-content/50">Last saved {{ model?.updated_at | date:'d MMM y, HH:mm' }}</span>
+      }
+      <button class="btn btn-primary rounded-box" type="button" (click)="save()" [disabled]="!model || saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Save
+      </button>
+    </div>
+  </div>
+
+  @if (model; as m) {
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Store</div>
+        <p class="text-sm text-base-content/60">The name the shop and this admin show.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Store name</legend>
+          <input type="text" class="input w-full" [(ngModel)]="m.store_name" maxlength="80"/>
+          <app-field-error [errors]="errors()" field="store_name"></app-field-error>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Currency</div>
+        <p class="text-sm text-base-content/60">Every price in the shop and the admin is in this currency. Changing it doesn't
+          convert prices that are already set.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Currency code</legend>
+          <input type="text" class="input w-40 uppercase font-mono" [(ngModel)]="m.currency" maxlength="3" list="currency-codes"/>
+          <datalist id="currency-codes">
+            @for (code of currencies; track code) {
+              <option [value]="code"></option>
+            }
+          </datalist>
+          <p class="label">For example, 100 shows as {{ 100 | money:(m.currency.length === 3 ? m.currency : 'GBP') }}.</p>
+          <app-field-error [errors]="errors()" field="currency"></app-field-error>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Returns</div>
+        <p class="text-sm text-base-content/60">How long customers have to send an order back. The shop shows it on its help
+          and product pages.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Return window</legend>
+          <label class="input w-40">
+            <input type="number" min="0" max="365" step="1" [(ngModel)]="m.returns_days"/>
+            <span class="label">days</span>
+          </label>
+          <app-field-error [errors]="errors()" field="returns_days"></app-field-error>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Low stock note</div>
+        <p class="text-sm text-base-content/60">When a size has this many pieces or fewer, the product page says
+          "Only 2 left". Set 0 to hide the note.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Show the note at</legend>
+          <label class="input w-40">
+            <input type="number" min="0" max="100" step="1" [(ngModel)]="m.low_stock_at"/>
+            <span class="label">or fewer</span>
+          </label>
+          <app-field-error [errors]="errors()" field="low_stock_at"></app-field-error>
+        </fieldset>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data desc="The settings couldn't load. Check that the API is running."></app-no-data>
+  }
+</div>

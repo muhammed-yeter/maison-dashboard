@@ -1,0 +1,13 @@
+<div class="flex items-center gap-2 flex-wrap">
+  <label class="input input-sm w-44">
+    <span class="label">From</span>
+    <input type="date" [ngModel]="orderService.from()" (ngModelChange)="setFrom($event)" [max]="orderService.to() || null"/>
+  </label>
+  <label class="input input-sm w-44">
+    <span class="label">To</span>
+    <input type="date" [ngModel]="orderService.to()" (ngModelChange)="setTo($event)" [min]="orderService.from() || null"/>
+  </label>
+  @if (orderService.from() || orderService.to()) {
+    <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">Clear dates</button>
+  }
+</div>

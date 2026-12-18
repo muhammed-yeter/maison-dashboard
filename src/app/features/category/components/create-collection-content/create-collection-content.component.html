@@ -1,0 +1,156 @@
+<div class="p-4 flex flex-col gap-2 bg-base-100 border-b border-base-300 sticky top-0 z-10">
+  <div class="flex items-center justify-between gap-2">
+    <app-page-title [title]="isUpdate ? (collection?.name ?? 'Collection') : 'Create Collection'" [class]="'mb-0'"></app-page-title>
+    <button class="btn btn-sm btn-circle btn-ghost" type="button" (click)="closed.emit()" aria-label="Close">✕</button>
+  </div>
+  <div class="flex items-center overflow-x-auto no-scrollbar">
+    @for (tab of tabs; track tab.key) {
+      <app-button-tab [title]="tab.title" [is_active]="activeTab() === tab.key"
+                      [badge]="tab.key === 'products' ? selectedIds().length : (tabHasErrors(tab.key) ? '!' : null)"
+                      (click)="activeTab.set(tab.key)"></app-button-tab>
+    }
+  </div>
+</div>
+
+<div class="p-4">
+  <div class="grid gap-4 md:grid-cols-3" [hidden]="activeTab() !== 'details'">
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit md:col-span-2">
+      <legend class="fieldset-legend">Title</legend>
+      <label class="label" for="col-name">Name</label>
+      <input id="col-name" type="text" class="input w-full" [(ngModel)]="model.name" placeholder="The Winter Edit"/>
+      <app-field-error [errors]="errors()" field="name"></app-field-error>
+      <label class="label" for="col-kicker">Kicker</label>
+      <input id="col-kicker" type="text" class="input w-full" [(ngModel)]="model.kicker" placeholder="Autumn / Winter"/>
+      <p class="label whitespace-normal">The small line above the name.</p>
+      <label class="label" for="col-order">Order</label>
+      <input id="col-order" type="number" class="input w-full" min="0" [(ngModel)]="model.sort_order"/>
+      <label class="label cursor-pointer justify-start gap-3 mt-2">
+        <input type="checkbox" class="toggle toggle-primary toggle-sm" [(ngModel)]="model.is_published"/>
+        <span>Published in the shop</span>
+      </label>
+      <p class="label whitespace-normal">Drafts stay hidden from the shop until you publish them.</p>
+      @if (!model.published_at) {
+        <label class="label cursor-pointer justify-start gap-3">
+          <input type="checkbox" class="checkbox checkbox-sm" [(ngModel)]="model.notify" [disabled]="!model.is_published"/>
+          <span>Tell customers when it's first published</span>
+        </label>
+        <p class="label whitespace-normal">Every customer account gets a new-collection message in its inbox, once.</p>
+      } @else {
+        <p class="label whitespace-normal">First published {{ model.published_at | date: 'd MMM y' }}. Customers were told then, so they won't be told again.</p>
+      }
+    </fieldset>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit">
+      <legend class="fieldset-legend">Header picture</legend>
+      <app-product-image [src]="model.hero.src" [alt]="model.hero.alt" [fit_to_box]="model.hero.fit_to_box" size_class="h-40 w-full"></app-product-image>
+      <label class="label cursor-pointer gap-2 text-sm w-fit">
+        <input type="checkbox" class="toggle toggle-sm toggle-primary" [(ngModel)]="model.hero.fit_to_box" aria-label="Fit to box"/>
+        Fit to box
+      </label>
+      <div class="flex gap-2">
+        <input type="url" class="input flex-1 min-w-0" [(ngModel)]="model.hero.src" placeholder="https://res.cloudinary.com/..."/>
+        <app-image-upload kind="collection" label="Upload" size_class="" (uploaded)="useUploaded($event)"></app-image-upload>
+      </div>
+      <app-field-error [errors]="errors()" field="hero" [prefix]="true"></app-field-error>
+      <input type="text" class="input w-full" [(ngModel)]="model.hero.alt" placeholder="Describe the picture"/>
+      <div class="flex gap-2">
+        <label class="input input-sm"><span class="label">W</span><input type="number" min="1" [(ngModel)]="model.hero.width"/></label>
+        <label class="input input-sm"><span class="label">H</span><input type="number" min="1" [(ngModel)]="model.hero.height"/></label>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="flex flex-col gap-4" [hidden]="activeTab() !== 'story'">
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+      <legend class="fieldset-legend">Introduction</legend>
+      <textarea class="textarea w-full h-24" [(ngModel)]="model.intro"></textarea>
+    </fieldset>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+      <legend class="fieldset-legend">Story</legend>
+      <div class="flex flex-col gap-2">
+        @for (paragraph of model.story; track $index; let i = $index) {
+          <div class="flex gap-2 items-start">
+            <span class="badge bg-base-300 border-0 font-bold mt-2">{{ i + 1 }}</span>
+            <textarea class="textarea w-full h-24" [(ngModel)]="model.story[i]" [attr.aria-label]="'Paragraph ' + (i + 1)"></textarea>
+            <button type="button" class="btn btn-sm btn-circle bg-error/30 text-error hover:btn-error mt-2" (click)="removeParagraph(i)"
+                    aria-label="Remove paragraph"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        }
+        <button type="button" class="btn btn-sm btn-soft w-fit" (click)="addParagraph()"><i class="fa-solid fa-plus"></i> Add paragraph</button>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2" [hidden]="activeTab() !== 'products'">
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit">
+      <legend class="fieldset-legend">In this collection</legend>
+      @if (selectedProducts().length) {
+        <ul class="flex flex-col gap-2 max-h-[50vh] overflow-auto">
+          @for (product of selectedProducts(); track $index; let i = $index; let first = $first; let last = $last) {
+            <li class="flex items-center gap-2 bg-base-100 rounded-box border border-base-300 p-2">
+              <span class="text-xs font-bold text-base-content/30 w-5 text-center">{{ i + 1 }}</span>
+              <app-product-image [src]="product?.image ?? null" [alt]="product?.name ?? ''" [fit_to_box]="product?.image_fit_to_box ?? false" size_class="h-12 w-10"></app-product-image>
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold truncate">{{ product?.name ?? 'Product #' + selectedIds()[i] }}</div>
+                @if (product && !product.is_active) {
+                  <span class="badge badge-error badge-xs">Hidden on shop</span>
+                }
+              </div>
+              <button type="button" class="btn btn-xs btn-ghost btn-circle" [disabled]="first" (click)="moveProduct(i, -1)" aria-label="Move up">
+                <i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-xs btn-ghost btn-circle" [disabled]="last" (click)="moveProduct(i, 1)" aria-label="Move down">
+                <i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="btn btn-xs btn-circle bg-error/30 text-error hover:btn-error" (click)="removeProduct(i)"
+                      aria-label="Remove from collection"><i class="fa-solid fa-xmark"></i></button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-no-data desc="No products yet. Add them from the list." bg_color="bg-base-100"></app-no-data>
+      }
+      <app-field-error [errors]="errors()" field="product_ids" [prefix]="true"></app-field-error>
+    </fieldset>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit">
+      <legend class="fieldset-legend">Add products</legend>
+      <label class="input w-full">
+        <i class="fa-solid fa-magnifying-glass text-base-content/40"></i>
+        <input type="search" [ngModel]="productQuery()" (ngModelChange)="productQuery.set($event)" placeholder="Search products"/>
+      </label>
+      @if (productsLoading()) {
+        <div class="flex justify-center p-4"><span class="loading loading-spinner"></span></div>
+      } @else {
+        <ul class="flex flex-col gap-1 max-h-[50vh] overflow-auto">
+          @for (product of matches(); track product.id) {
+            <li>
+              <button type="button" class="w-full flex items-center gap-2 p-2 rounded-box hover:bg-base-100 text-left"
+                      (click)="addProduct(product.id)">
+                <app-product-image [src]="product.image" [alt]="product.name" [fit_to_box]="product.image_fit_to_box" size_class="h-12 w-10"></app-product-image>
+                <div class="flex-1 min-w-0">
+                  <div class="font-semibold truncate">{{ product.name }}</div>
+                  <div class="text-xs text-base-content/50">{{ product.category.name }}</div>
+                </div>
+                <i class="fa-solid fa-plus text-primary"></i>
+              </button>
+            </li>
+          } @empty {
+            <li class="text-sm text-base-content/50 p-2">No other products match.</li>
+          }
+        </ul>
+      }
+    </fieldset>
+  </div>
+</div>
+
+<div class="p-4 flex items-center bg-base-100 border-t border-base-300 sticky bottom-0"
+     [ngClass]="isUpdate ? 'justify-between' : 'justify-end'">
+  @if (isUpdate) {
+    <app-alert-dialog type="error" title="Delete" icon_class="fa-solid fa-trash" btn_color="btn-error btn-soft" btn_size="btn-sm"
+                      header="Delete this collection?" message="Its products stay in the shop. This can't be undone."
+                      confirm_label="Delete" [disabled]="saving()" (callback)="remove()"></app-alert-dialog>
+  }
+  <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">
+    @if (saving()) {
+      <span class="loading loading-spinner loading-sm"></span>
+    }
+    {{ isUpdate ? 'Save Changes' : 'Create Collection' }}
+  </button>
+</div>

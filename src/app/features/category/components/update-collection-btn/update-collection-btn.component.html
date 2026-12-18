@@ -1,0 +1,11 @@
+<button class="btn btn-ghost btn-sm" type="button" (click)="open()">
+  Details <i class="fa-solid fa-chevron-right fa-xs"></i>
+</button>
+
+<dialog #updateModal class="modal text-left" (close)="isOpen.set(false)">
+  <div class="modal-box p-0! w-11/12 max-w-5xl">
+    @if (isOpen()) {
+      <app-create-collection-content [collection]="collection" (closed)="close()"></app-create-collection-content>
+    }
+  </div>
+</dialog>

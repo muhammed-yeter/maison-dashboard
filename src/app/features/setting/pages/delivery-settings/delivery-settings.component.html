@@ -1,0 +1,92 @@
+<div class="flex flex-col gap-4 max-w-6xl">
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-12">
+    <app-top-pane page="delivery_settings"></app-top-pane>
+    <div class="flex items-center gap-3">
+      @if (model?.updated_at) {
+        <span class="text-xs text-base-content/50">Last saved {{ model?.updated_at | date:'d MMM y, HH:mm' }}</span>
+      }
+      <button class="btn btn-primary rounded-box" type="button" (click)="save()" [disabled]="!model || saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Save
+      </button>
+    </div>
+  </div>
+
+  @if (model; as m) {
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Delivery prices</div>
+        <p class="text-sm text-base-content/60">What the checkout charges for each delivery option. New prices apply to the next
+          order placed.</p>
+      </div>
+      <div class="lg:col-span-8 grid sm:grid-cols-2 gap-4">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Standard delivery</legend>
+          <label class="input w-full">
+            <span class="label">{{ m.currency }}</span>
+            <input type="number" min="0" step="0.01" [(ngModel)]="m.shipping.standard"/>
+          </label>
+          <app-field-error [errors]="errors()" field="shipping.standard"></app-field-error>
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Express delivery</legend>
+          <label class="input w-full">
+            <span class="label">{{ m.currency }}</span>
+            <input type="number" min="0" step="0.01" [(ngModel)]="m.shipping.express"/>
+          </label>
+          <app-field-error [errors]="errors()" field="shipping.express"></app-field-error>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-4">
+        <div class="font-bold text-xl">Free delivery</div>
+        <p class="text-sm text-base-content/60">Orders whose items add up to this amount or more get standard delivery free.
+          Express is always charged.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Free standard delivery from</legend>
+          <label class="input w-full sm:w-64">
+            <span class="label">{{ m.currency }}</span>
+            <input type="number" min="0" step="0.01" [(ngModel)]="m.free_shipping_from"/>
+          </label>
+          <p class="label whitespace-normal">0 makes standard delivery free on every order.</p>
+          <app-field-error [errors]="errors()" field="free_shipping_from"></app-field-error>
+        </fieldset>
+        <div class="border bg-base-100 border-base-300 rounded-box mt-4 overflow-hidden">
+          <table class="table table-sm">
+            <thead>
+            <tr>
+              <th>Items total</th>
+              <th>Standard</th>
+              <th>Express</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <td>Under {{ m.free_shipping_from | money:m.currency }}</td>
+              <td>{{ m.shipping.standard | money:m.currency }}</td>
+              <td>{{ m.shipping.express | money:m.currency }}</td>
+            </tr>
+            <tr>
+              <td>{{ m.free_shipping_from | money:m.currency }} or more</td>
+              <td class="text-success font-semibold">Free</td>
+              <td>{{ m.shipping.express | money:m.currency }}</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data desc="The settings couldn't load. Check that the API is running."></app-no-data>
+  }
+</div>

@@ -1,0 +1,76 @@
+<div class="flex flex-col gap-4">
+  <div class="max-w-md">
+    <app-page-title title="Reviews"></app-page-title>
+    <app-search-box [service]="search" placeholder="Search by product, words, name or email"></app-search-box>
+  </div>
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div role="tablist" class="tabs tabs-box">
+      @for (tab of tabs; track tab.value) {
+        <a role="tab" class="tab gap-2" [class.tab-active]="reviewService.status() === tab.value" (click)="changeStatus(tab.value)">
+          {{ tab.label }}
+          @if (count(tab.value); as n) {
+            <span class="badge badge-sm" [ngClass]="tab.value === 'pending' ? 'badge-warning' : 'badge-ghost'">{{ n }}</span>
+          }
+        </a>
+      }
+    </div>
+    <p class="text-sm text-base-content/60">Customers can review a piece once its order is delivered. New reviews wait here until you show them.</p>
+  </div>
+
+  @if (reviewService.reviews().length > 0) {
+    <div class="overflow-auto max-h-[calc(100vh-280px)] h-fit" infiniteScroll [infiniteScrollDistance]="2"
+         [infiniteScrollThrottle]="300" [scrollWindow]="false" (scrolled)="onScroll()">
+      <ul class="flex flex-col gap-3">
+        @for (r of reviewService.reviews(); track r.id) {
+          <li class="bg-base-100 shadow rounded-box border border-base-300 p-4 flex gap-4">
+            <app-product-image [src]="r.product_image" [alt]="r.product_name" [fit_to_box]="r.product_image_fit_to_box" size_class="h-20 w-16"></app-product-image>
+            <div class="min-w-0 flex-1 flex flex-col gap-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <a class="font-semibold link link-hover" [href]="shopUrl + '/product/' + r.product_id" target="_blank" rel="noopener">{{ r.product_name }}</a>
+                <span class="badge badge-sm badge-soft" [ngClass]="badgeClass(r.status)">{{ labels[r.status] }}</span>
+                <span class="grow"></span>
+                <span class="text-xs text-base-content/50 whitespace-nowrap">{{ r.created_at | date:'d MMM y, HH:mm' }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-warning text-sm" [attr.aria-label]="r.rating + ' out of 5 stars'">
+                  @for (s of stars; track s) {
+                    <i class="fa-star" [ngClass]="s <= r.rating ? 'fa-solid' : 'fa-regular'" aria-hidden="true"></i>
+                  }
+                </span>
+                <span class="font-semibold">{{ r.title }}</span>
+              </div>
+              <p class="text-sm review-body">{{ r.body }}</p>
+              <div class="flex items-center gap-2 flex-wrap mt-1">
+                <span class="text-xs text-base-content/60">
+                  {{ r.author }}@if (r.email) { · {{ r.email }} } @else { · sample review }
+                </span>
+                <span class="grow"></span>
+                @if (r.status !== 'approved') {
+                  <button type="button" class="btn btn-xs btn-success btn-soft" (click)="setStatus(r, 'approved')">
+                    <i class="fa-solid fa-check"></i> Show
+                  </button>
+                }
+                @if (r.status !== 'hidden') {
+                  <button type="button" class="btn btn-xs btn-soft" (click)="setStatus(r, 'hidden')">
+                    <i class="fa-solid fa-eye-slash"></i> Hide
+                  </button>
+                }
+                <app-alert-dialog type="error" title="Delete" icon_class="fa-solid fa-trash" btn_color="btn-error btn-soft"
+                                  btn_size="btn-xs" header="Delete this review?"
+                                  message="It's removed for good. The customer can then write a new review of this piece."
+                                  confirm_label="Delete" (callback)="remove(r)"></app-alert-dialog>
+              </div>
+            </div>
+          </li>
+        }
+        @if (reviewService.isLoading()) {
+          <li class="text-center py-3"><span class="loading loading-spinner"></span></li>
+        }
+      </ul>
+    </div>
+  } @else if (reviewService.isLoading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data [desc]="reviewService.status() === 'pending' ? 'No reviews are waiting.' : 'No reviews here.'"></app-no-data>
+  }
+</div>

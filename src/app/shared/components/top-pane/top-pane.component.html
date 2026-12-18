@@ -1,0 +1,60 @@
+<div [ngClass]="{'hidden': !page}" class="w-full">
+
+  @switch (page) {
+    @case ('dashboard') {
+      <app-page-title title="Dashboard" [class]="'mb-1'"></app-page-title>
+      @if (subtitle) {
+        <p class="text-sm text-base-content/50">{{ subtitle }}</p>
+      }
+    }
+    @case ('product') {
+      <app-page-title title="Products"></app-page-title>
+      <div class="flex items-center gap-2 justify-between flex-wrap">
+        <div class="flex items-center gap-2">
+          <app-search-box [service]="productSearch" placeholder="Search by name, number or SKU"></app-search-box>
+          <app-product-filter-modal-btn></app-product-filter-modal-btn>
+        </div>
+        <app-create-product-btn></app-create-product-btn>
+      </div>
+    }
+    @case ('main_category') {
+      <div class="flex items-center gap-2 justify-between flex-wrap">
+        <app-page-title [class]="'mb-0'" title="Categories"></app-page-title>
+        <app-create-main-cat-btn></app-create-main-cat-btn>
+      </div>
+    }
+    @case ('collection') {
+      <div class="flex items-center gap-2 justify-between flex-wrap">
+        <app-page-title [class]="'mb-0'" title="Collections"></app-page-title>
+        <app-create-collection-btn></app-create-collection-btn>
+      </div>
+    }
+    @case ('customer') {
+      <div class="max-w-md">
+        <app-page-title title="Customers"></app-page-title>
+        <app-search-box [service]="customerSearch" placeholder="Search by name, email or phone"></app-search-box>
+      </div>
+    }
+    @case ('contact') {
+      <div class="max-w-md">
+        <app-page-title title="Contact Forms"></app-page-title>
+        <app-search-box [service]="contactSearch" placeholder="Search by name, email, subject or text"></app-search-box>
+      </div>
+    }
+    @case ('order') {
+      <app-page-title title="Orders"></app-page-title>
+      <div class="flex items-center gap-2 justify-between flex-wrap">
+        <div class="max-w-md w-full sm:w-auto">
+          <app-search-box [service]="orderSearch" placeholder="Search by order number, email or name"></app-search-box>
+        </div>
+        <app-order-date-filter></app-order-date-filter>
+      </div>
+    }
+    @case ('store_settings') {
+      <app-page-title title="Store Settings"></app-page-title>
+    }
+    @case ('delivery_settings') {
+      <app-page-title title="Delivery Settings"></app-page-title>
+    }
+  }
+</div>

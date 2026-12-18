@@ -1,0 +1,77 @@
+<div class="p-4 flex items-center justify-between gap-2 bg-base-100 border-b border-base-300 sticky top-0 z-10">
+  @if (detail(); as d) {
+    <div>
+      <app-page-title [title]="d.ship_to.first_name + '\'s Order'" [class]="'mb-0'"></app-page-title>
+      <div class="text-sm text-base-content/50">
+        <span class="font-mono">{{ d.number }}</span> · {{ d.placed_at | date:'d MMM y, HH:mm' }} ·
+        <span class="badge badge-sm badge-soft" [ngClass]="badges[d.status]">{{ d.status | orderStatus }}</span>
+      </div>
+    </div>
+  } @else {
+    <app-page-title title="Order" [class]="'mb-0'"></app-page-title>
+  }
+  <button class="btn btn-sm btn-circle btn-ghost" type="button" (click)="closed.emit()" aria-label="Close">✕</button>
+</div>
+
+@if (detail(); as d) {
+  <div class="p-4 flex flex-col gap-4 max-h-[65vh] overflow-auto">
+    @if (d.cancelled_by_customer) {
+      <div role="status" class="alert alert-soft alert-warning text-sm">
+        <i class="fa-solid fa-user-xmark"></i> The customer cancelled this order from their account. The stock went back.
+      </div>
+    }
+    <ul class="flex flex-col divide-y divide-base-300 bg-base-100 rounded-box border border-base-300">
+      @for (line of d.lines; track $index) {
+        <app-order-item-list-item [line]="line" [currency]="d.currency"></app-order-item-list-item>
+      }
+    </ul>
+
+    <div class="bg-base-200 rounded-box border border-base-300 p-4 text-sm flex flex-col gap-1">
+      <div class="flex justify-between"><span>Subtotal</span><span>{{ d.subtotal | money:d.currency }}</span></div>
+      @if (d.discount > 0) {
+        <div class="flex justify-between text-success">
+          <span>Promo code <span class="font-mono">{{ d.promo_code }}</span></span><span>−{{ d.discount | money:d.currency }}</span>
+        </div>
+      }
+      <div class="flex justify-between">
+        <span>Delivery ({{ d.delivery === 'express' ? 'Express' : 'Standard' }})</span>
+        <span>{{ d.shipping === 0 ? 'Free' : (d.shipping | money:d.currency) }}</span>
+      </div>
+      <div class="flex justify-between font-bold text-base border-t border-base-300 pt-2 mt-1">
+        <span>Total</span><span>{{ d.total | money:d.currency }}</span>
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Ship to</legend>
+        <div class="text-sm leading-relaxed">
+          <div class="font-semibold">{{ d.ship_to.first_name }} {{ d.ship_to.last_name }}</div>
+          <div>{{ d.ship_to.address }}</div>
+          <div>{{ d.ship_to.postcode }} {{ d.ship_to.city }}</div>
+          <div>{{ d.ship_to.country }}</div>
+        </div>
+      </fieldset>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+        <legend class="fieldset-legend">Contact</legend>
+        <div class="text-sm leading-relaxed">
+          <div>{{ d.email }}</div>
+          <div>{{ d.ship_to.phone }}</div>
+          @if (d.customer) {
+            <div class="text-base-content/50">Account since {{ d.customer.created_at | date:'d MMM y' }} · {{ d.customer.order_count }} orders</div>
+          } @else {
+            <div class="text-base-content/50">Guest checkout</div>
+          }
+        </div>
+      </fieldset>
+    </div>
+  </div>
+} @else if (loading()) {
+  <div class="flex justify-center p-8"><span class="loading loading-spinner loading-lg"></span></div>
+} @else {
+  <p class="p-8 text-center text-base-content/60">This order couldn't load.</p>
+}
+
+<div class="p-4 flex items-center justify-end bg-base-100 border-t border-base-300 sticky bottom-0">
+  <button class="btn" type="button" (click)="closed.emit()">Close</button>
+</div>

@@ -1,0 +1,9 @@
+<div class="overflow-auto h-fit shadow-lg rounded-box bg-base-100 border border-base-300 max-h-[calc(100vh-200px)]">
+  <app-create-product-content
+    [isUpdate]="true"
+    [product_id]="product_id"
+    (closed)="close()"
+    (saved)="onSaved($event)"
+    (deleted)="close()"
+  ></app-create-product-content>
+</div>

@@ -1,0 +1,46 @@
+@if (customerService.customers().length > 0) {
+  <div class="overflow-auto shadow-lg rounded-box max-h-[calc(100vh-260px)] h-fit bg-base-100" infiniteScroll
+       [infiniteScrollDistance]="2"
+       [infiniteScrollThrottle]="300"
+       [scrollWindow]="false"
+       (scrolled)="onScroll()">
+    <table class="table table-pin-rows">
+      <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Orders</th>
+        <th>Spent</th>
+        <th>Registration Date</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (customer of customerService.customers(); track customer.id) {
+          <tr class="cursor-pointer hover:bg-base-200/60" [ngClass]="{'bg-base-200': customerService.selectedCustomerId() === customer.id}"
+              (click)="select(customer)">
+            <td class="min-w-64">
+              <app-customer-detail-card [customer]="card(customer)" [badge]="customer.blocked ? 'Blocked' : (customer.role === 'admin' ? 'Admin' : '')"></app-customer-detail-card>
+            </td>
+            <td><span class="badge badge-soft badge-neutral">{{ customer.order_count }}</span></td>
+            <td class="font-semibold whitespace-nowrap">{{ customer.total_spent | money }}</td>
+            <td>
+              <span class="badge bg-base-300 border-0 font-bold whitespace-nowrap">{{ customer.created_at | date:'d MMM y' }}</span>
+            </td>
+            <td class="text-right">
+              <button class="btn btn-ghost btn-sm btn-circle" type="button" aria-label="Open customer">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </td>
+          </tr>
+        }
+        @if (customerService.isLoading()) {
+          <tr><td colspan="5" class="text-center"><span class="loading loading-spinner"></span></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (customerService.isLoading()) {
+  <div class="skeleton h-64 rounded-box"></div>
+} @else {
+  <app-no-data desc="No accounts match."></app-no-data>
+}

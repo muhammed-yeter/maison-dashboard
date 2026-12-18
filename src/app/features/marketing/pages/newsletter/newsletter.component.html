@@ -1,0 +1,68 @@
+<div class="flex flex-col gap-4">
+  <div class="flex items-end justify-between gap-2 flex-wrap">
+    <div class="max-w-md w-full">
+      <app-page-title title="Newsletter"></app-page-title>
+      <app-search-box [service]="search" placeholder="Search by email"></app-search-box>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-base-content/60">
+        {{ newsletter.all_total() }} {{ newsletter.all_total() === 1 ? 'subscriber' : 'subscribers' }}
+      </span>
+      <button type="button" class="btn btn-primary rounded-box" (click)="download()" [disabled]="exporting() || !newsletter.total()">
+        @if (exporting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        } @else {
+          <i class="fa-solid fa-file-arrow-down"></i>
+        }
+        Download CSV
+      </button>
+    </div>
+  </div>
+  <p class="text-sm text-base-content/60 -mt-2">
+    People who signed up in the shop's footer or ticked the newsletter box. The download follows the search and opens in Excel.
+  </p>
+
+  @if (newsletter.subscribers().length > 0) {
+    <div class="overflow-auto shadow-lg rounded-box max-h-[calc(100vh-260px)] h-fit bg-base-100" infiniteScroll
+         [infiniteScrollDistance]="2" [infiniteScrollThrottle]="300" [scrollWindow]="false" (scrolled)="onScroll()">
+      <table class="table table-pin-rows">
+        <thead>
+        <tr>
+          <th>Email</th>
+          <th>Account</th>
+          <th>Signed up</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (s of newsletter.subscribers(); track s.id) {
+            <tr>
+              <td class="font-medium break-all">{{ s.email }}</td>
+              <td>
+                @if (s.customer; as c) {
+                  <a routerLink="/user/customers" class="link link-hover" (click)="openCustomer(s)">{{ c.name || 'Customer' }}</a>
+                } @else {
+                  <span class="text-base-content/50">No account</span>
+                }
+              </td>
+              <td class="whitespace-nowrap">{{ s.subscribed_at | date:'d MMM y' }}</td>
+              <td class="text-right">
+                <app-alert-dialog type="warning" title="Remove" icon_class="fa-solid fa-user-minus" btn_color="btn-ghost"
+                                  btn_size="btn-xs" header="Take this email off the list?"
+                                  [message]="s.email + ' stops getting the newsletter.' + (s.customer ? ' Their account\'s newsletter setting turns off too.' : '')"
+                                  confirm_label="Remove" (callback)="remove(s)"></app-alert-dialog>
+              </td>
+            </tr>
+          }
+          @if (newsletter.isLoading()) {
+            <tr><td colspan="4" class="text-center"><span class="loading loading-spinner"></span></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (newsletter.isLoading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data [desc]="newsletter.search() ? 'No subscriber matches.' : 'Nobody has signed up yet.'"></app-no-data>
+  }
+</div>

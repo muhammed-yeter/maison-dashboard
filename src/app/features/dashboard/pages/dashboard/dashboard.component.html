@@ -1,0 +1,194 @@
+<div class="flex flex-col gap-6">
+  <div class="flex items-start justify-between gap-4 flex-wrap">
+    <app-top-pane page="dashboard" [subtitle]="subtitle()"></app-top-pane>
+    <div class="flex items-center gap-2">
+      <div role="tablist" class="tabs tabs-box">
+        @for (period of periods; track period) {
+          <a role="tab" class="tab" [class.tab-active]="days() === period" (click)="setDays(period)">{{ period }} days</a>
+        }
+      </div>
+      <app-reload-button [loading]="loading()" (reload)="load()"></app-reload-button>
+    </div>
+  </div>
+
+  @if (dashboard(); as data) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <app-kpi-card label="Revenue" icon="fa-coins" [value]="money(data.revenue.period, data.period.currency)"
+                    [change]="data.revenue.change" [change_label]="'vs previous ' + data.period.days + ' days'"></app-kpi-card>
+      <app-kpi-card label="Orders" icon="fa-bag-shopping" icon_color="bg-info/15 text-info-content"
+                    [value]="(data.orders.period | number) ?? '0'" [change]="data.orders.change"
+                    [change_label]="'Average ' + money(data.average_order_value, data.period.currency)"></app-kpi-card>
+      <app-kpi-card label="Active customers" icon="fa-user-check" icon_color="bg-success/15 text-success-content"
+                    [value]="(data.customers.active | number) ?? '0'"
+                    [hint]="data.customers.new + ' new accounts · ' + data.customers.total + ' in total'"></app-kpi-card>
+      <app-kpi-card label="Low stock" icon="fa-triangle-exclamation"
+                    [icon_color]="data.low_stock.count ? 'bg-warning/20 text-warning-content' : 'bg-base-200 text-base-content/40'"
+                    [value]="(data.low_stock.count | number) ?? '0'"
+                    [hint]="'Variants with ' + data.low_stock.threshold + ' or fewer left'"></app-kpi-card>
+      <a routerLink="/contact-forms" class="block rounded-box focus-visible:outline-2 focus-visible:outline-primary"
+         aria-label="Open contact forms">
+        <app-kpi-card label="Open messages" icon="fa-envelope"
+                      [icon_color]="data.open_messages ? 'bg-warning/20 text-warning-content' : 'bg-base-200 text-base-content/40'"
+                      [value]="(data.open_messages | number) ?? '0'"
+                      [hint]="data.open_messages ? 'Contact forms waiting for a reply' : 'Every message has an answer'"></app-kpi-card>
+      </a>
+      <a routerLink="/reviews" class="block rounded-box focus-visible:outline-2 focus-visible:outline-primary"
+         aria-label="Open reviews">
+        <app-kpi-card label="Reviews to check" icon="fa-star"
+                      [icon_color]="data.pending_reviews ? 'bg-warning/20 text-warning-content' : 'bg-base-200 text-base-content/40'"
+                      [value]="(data.pending_reviews | number) ?? '0'"
+                      [hint]="data.pending_reviews ? 'Waiting for your approval' : 'Nothing waiting'"></app-kpi-card>
+      </a>
+      <app-kpi-card label="Cancelled by customers" icon="fa-user-xmark" icon_color="bg-base-200 text-base-content/60"
+                    [value]="(data.customer_cancellations | number) ?? '0'"
+                    [hint]="'Pending orders they cancelled in the last ' + data.period.days + ' days'"></app-kpi-card>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-12">
+      <section class="lg:col-span-8 bg-base-100 rounded-box border border-base-300 shadow p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-lg">Sales</h3>
+          <span class="text-sm text-base-content/50">All time {{ data.revenue.all_time | money:data.period.currency }}</span>
+        </div>
+        <app-sales-chart [data]="data.sales_by_day"></app-sales-chart>
+      </section>
+      <section class="lg:col-span-4 bg-base-100 rounded-box border border-base-300 shadow p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-lg">Orders by status</h3>
+          <span class="text-sm text-base-content/50">All time</span>
+        </div>
+        <ul class="flex flex-col gap-3">
+          @for (status of statuses; track status) {
+            <li class="flex flex-col gap-1">
+              <div class="flex items-center justify-between text-sm">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid w-4 text-center text-base-content/40" [ngClass]="statusIcons[status]"></i>
+                  {{ status | orderStatus }}
+                </span>
+                <span class="font-semibold">{{ data.orders.by_status[status] }}</span>
+              </div>
+              <progress class="progress h-1.5" [ngClass]="'progress-' + (status === 'pending' ? 'neutral' : status === 'processing' ? 'info' : status === 'shipped' ? 'warning' : status === 'delivered' ? 'success' : 'error')"
+                        [value]="statusShare(status)" max="100"></progress>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-12">
+      <section class="lg:col-span-8 bg-base-100 rounded-box border border-base-300 shadow flex flex-col">
+        <div class="flex items-center justify-between gap-2 p-5 pb-2">
+          <h3 class="font-bold text-lg">Recent orders</h3>
+        </div>
+        @if (data.recent_orders.length) {
+          <div class="overflow-x-auto">
+            <table class="table">
+              <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th class="text-right">Total</th>
+                <th></th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (order of data.recent_orders; track order.number) {
+                  <tr class="hover:bg-base-200 cursor-pointer" (click)="openOrder(order.number)">
+                    <td>
+                      <div class="font-mono text-sm font-semibold">{{ order.number }}</div>
+                      <div class="text-xs text-base-content/50">{{ order.placed_at | date:'d MMM, HH:mm' }}</div>
+                    </td>
+                    <td>
+                      <div class="font-semibold">{{ order.customer_name }}</div>
+                      <div class="text-xs text-base-content/50">{{ order.email }}</div>
+                    </td>
+                    <td><span class="badge badge-sm badge-soft" [ngClass]="statusBadges[order.status]">{{ order.status | orderStatus }}</span></td>
+                    <td class="text-right font-semibold">{{ order.total | money:order.currency }}</td>
+                    <td class="text-right"><i class="fa-solid fa-chevron-right text-base-content/30"></i></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="p-5 pt-2"><app-no-data desc="No orders yet." bg_color="bg-base-200"></app-no-data></div>
+        }
+      </section>
+
+      <section class="lg:col-span-4 bg-base-100 rounded-box border border-base-300 shadow p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-lg">Top sellers</h3>
+          <span class="text-sm text-base-content/50">By units</span>
+        </div>
+        @if (data.top_products.length) {
+          <ul class="flex flex-col divide-y divide-base-300">
+            @for (product of data.top_products; track product.product_id; let i = $index) {
+              <li class="flex items-center gap-3 py-3 cursor-pointer" (click)="openProduct(product.product_id)">
+                <span class="text-sm font-bold text-base-content/30 w-4">{{ i + 1 }}</span>
+                <app-product-image [src]="product.image" [alt]="product.name" [fit_to_box]="product.image_fit_to_box" size_class="h-14 w-12"></app-product-image>
+                <div class="min-w-0 flex-1">
+                  <div class="font-semibold truncate">{{ product.name }}</div>
+                  <div class="text-xs text-base-content/50">{{ product.units }} sold</div>
+                </div>
+                <span class="font-semibold text-sm">{{ product.revenue | money:data.period.currency }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-no-data desc="No sales in this period." bg_color="bg-base-200"></app-no-data>
+        }
+      </section>
+    </div>
+
+    <section class="bg-base-100 rounded-box border border-base-300 shadow flex flex-col">
+      <div class="flex items-center justify-between gap-2 p-5 pb-2">
+        <h3 class="font-bold text-lg">Low stock</h3>
+        <span class="text-sm text-base-content/50">Shown products, {{ data.low_stock.threshold }} or fewer left</span>
+      </div>
+      @if (data.low_stock.items.length) {
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+            <tr>
+              <th>Product</th>
+              <th>Colour</th>
+              <th>Size</th>
+              <th>SKU</th>
+              <th class="text-right">Stock</th>
+              <th></th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (item of data.low_stock.items; track item.variant_id) {
+                <tr class="hover:bg-base-200 cursor-pointer" (click)="openProduct(item.product_id)">
+                  <td class="font-semibold">{{ item.name }}</td>
+                  <td>{{ item.colour }}</td>
+                  <td>{{ item.size }}</td>
+                  <td class="font-mono text-xs">{{ item.sku }}</td>
+                  <td class="text-right">
+                    <span class="badge badge-sm font-bold" [ngClass]="item.stock === 0 ? 'badge-error' : 'badge-warning'">
+                      {{ item.stock === 0 ? 'Out of stock' : item.stock + ' left' }}
+                    </span>
+                  </td>
+                  <td class="text-right"><i class="fa-solid fa-chevron-right text-base-content/30"></i></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="p-5 pt-2"><app-no-data desc="Every shown product has more than the threshold in stock." bg_color="bg-base-200"></app-no-data></div>
+      }
+    </section>
+  } @else if (failed()) {
+    <app-no-data desc="The dashboard couldn't load. Check that the API is running, then reload."></app-no-data>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton h-36 rounded-box"></div>
+      }
+    </div>
+    <div class="skeleton h-72 rounded-box"></div>
+  }
+</div>

@@ -1,0 +1,14 @@
+<button class="btn btn-primary rounded-box btn-sm whitespace-nowrap" type="button" (click)="open()">
+  {{ order.item_count }} {{ order.item_count === 1 ? 'Item' : 'Items' }}
+</button>
+
+<dialog #itemsModal class="modal" (close)="isOpen.set(false)">
+  <div class="modal-box p-0! w-11/12 max-w-2xl">
+    @if (isOpen()) {
+      <app-order-item-list-content [orderNumber]="order.number" (closed)="close()"></app-order-item-list-content>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>

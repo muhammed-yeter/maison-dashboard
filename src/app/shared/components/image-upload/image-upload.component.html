@@ -1,0 +1,9 @@
+<label class="btn btn-soft" [class]="size_class" [class.btn-disabled]="uploading()">
+  @if (uploading()) {
+    <span class="loading loading-spinner loading-xs"></span> Uploading
+  } @else {
+    <i class="fa-solid fa-cloud-arrow-up"></i> {{ label }}
+  }
+  <input #file type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+         [disabled]="uploading()" (change)="pick(file)"/>
+</label>

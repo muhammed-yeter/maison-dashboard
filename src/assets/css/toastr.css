@@ -1,0 +1,256 @@
+
+.toast-center-center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.toast-top-center {
+  top: 2rem;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+}
+
+.toast-bottom-center {
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+}
+
+.toast-top-full-width {
+  top: 0;
+  right: 0;
+  width: 100%;
+}
+
+.toast-bottom-full-width {
+  bottom: 0;
+  right: 0;
+  width: 100%;
+}
+
+.toast-top-left {
+  top: 12px;
+  left: 12px;
+}
+
+.toast-top-right {
+  top: 12px;
+  right: 12px;
+}
+
+.toast-bottom-right {
+  right: 12px;
+  bottom: 12px;
+}
+
+.toast-bottom-left {
+  bottom: 12px;
+  left: 12px;
+}
+
+.toast-title {
+  font-weight: bold;
+}
+
+.toast-message {
+  word-wrap: break-word;
+}
+
+.toast-message a,
+.toast-message label {
+  color: #FFFFFF;
+}
+
+.toast-message a:hover {
+  color: #CCCCCC;
+  text-decoration: none;
+}
+
+.toast-close-button {
+  position: relative;
+  right: -0.3em;
+  top: -0.3em;
+  float: right;
+  font-size: 20px;
+  font-weight: bold;
+  color: #FFFFFF;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.toast-close-button:hover,
+.toast-close-button:focus {
+  color: #000000;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.4;
+}
+
+button.toast-close-button {
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.toast-container {
+  padding: env(safe-area-inset-top, 1rem) .75rem env(safe-area-inset-bottom, 1rem) !important;
+  width: 400px !important;
+  pointer-events: none !important;
+  position: fixed !important;
+  z-index: 999 !important;
+}
+
+.toast-container * {
+  box-sizing: border-box;
+}
+
+.toast-container .ngx-toastr {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 1rem !important;
+  padding: 0 !important;
+  width: 300px !important;
+  border-radius: 1rem !important;
+  background: none !important;
+  pointer-events: all !important;
+  cursor: pointer !important;
+}
+
+.toast-container .ngx-toastr:hover {
+  box-shadow: 0 0 12px #000000;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.toast-info {
+  background-image: none !important;
+}
+
+.toast-error {
+  background-image: none !important;
+}
+
+.toast-success {
+  background-image: none !important;
+}
+
+.toast-warning {
+  background-image: none !important;
+}
+
+.toast-container.toast-top-center .ngx-toastr,
+.toast-container.toast-bottom-center .ngx-toastr {
+  width: 300px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.toast-container.toast-top-full-width .ngx-toastr,
+.toast-container.toast-bottom-full-width .ngx-toastr {
+  width: 96%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ngx-toastr {
+  background-color: #fff !important;
+  pointer-events: auto;
+}
+
+.toast-success {
+  background-color: #fff !important;
+}
+
+.toast-error {
+  background-color: #fff !important;
+}
+
+.toast-info {
+  background-color: #fff !important;
+}
+
+.toast-warning {
+  background-color: #fff !important;
+}
+
+.toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background-color: #000000;
+  opacity: 0.4;
+}
+
+@media all and (max-width: 240px) {
+  .toast-top-right {
+    top: 0 !important;
+    right: 0 !important;
+  }
+
+  .toast-container {
+    width: 100% !important;
+    padding: env(safe-area-inset-top, 1rem) .75rem env(safe-area-inset-bottom, 1rem) !important;
+    pointer-events: none !important;
+    position: fixed !important;
+    z-index: 999999 !important;
+  }
+
+  .toast-container .ngx-toastr.div {
+    padding: 8px 8px 8px 50px;
+    width: 11em;
+  }
+
+  .toast-container .toast-close-button {
+    right: -0.2em;
+    top: -0.2em;
+  }
+}
+
+@media all and (min-width: 241px) and (max-width: 480px) {
+  .toast-top-right {
+    top: 0 !important;
+    right: 0 !important;
+  }
+
+  .toast-container {
+    width: 100% !important;
+    padding: env(safe-area-inset-top, 1rem) .75rem env(safe-area-inset-bottom, 1rem) !important;
+    pointer-events: none !important;
+    position: fixed !important;
+    z-index: 999999 !important;
+  }
+
+  .toast-container .ngx-toastr.div {
+    padding: 0 !important;
+    width: 18em;
+  }
+
+  .toast-container .toast-close-button {
+    right: -0.2em;
+    top: -0.2em;
+  }
+}
+
+@media all and (min-width: 481px) and (max-width: 768px) {
+  .toast-top-right {
+    top: 0 !important;
+    right: 0 !important;
+  }
+
+  .toast-container {
+    width: 100% !important;
+    padding: env(safe-area-inset-top, 1rem) .75rem env(safe-area-inset-bottom, 1rem) !important;
+    pointer-events: none !important;
+    position: fixed !important;
+    z-index: 999999 !important;
+  }
+
+  .toast-container .ngx-toastr.div {
+    padding: 0 !important;
+    width: 25em;
+  }
+}

@@ -1,0 +1,11 @@
+<button class="btn btn-sm rounded-box btn-primary" type="button" (click)="open()">
+  <i class="fa-solid fa-plus"></i> Create Product
+</button>
+
+<dialog #createModal class="modal" (close)="isOpen.set(false)">
+  <div class="modal-box p-0! w-11/12 max-w-5xl">
+    @if (isOpen()) {
+      <app-create-product-content [isUpdate]="false" (closed)="close()" (saved)="onSaved($event)"></app-create-product-content>
+    }
+  </div>
+</dialog>

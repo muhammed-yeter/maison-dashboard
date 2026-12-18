@@ -1,0 +1,38 @@
+<div
+  class="flex flex-col gap-3 mt-3 rounded-box shadow-lg border border-base-300 transition-shadow text-sm hover:cursor-pointer hover:shadow-xl relative overflow-hidden w-full"
+  [ngClass]="{
+    'bg-base-100': toastPackage.toastType !== 'toast-error' && toastPackage.toastType !== 'toast-warning' && toastPackage.toastType !== 'toast-info' && toastPackage.toastType !== 'toast-success',
+    'bg-error': toastPackage.toastType === 'toast-error',
+    'text-error-content': toastPackage.toastType === 'toast-error',
+    'bg-warning': toastPackage.toastType === 'toast-warning',
+    'text-warning-content': toastPackage.toastType === 'toast-warning',
+    'bg-info': toastPackage.toastType === 'toast-info',
+    'text-info-content': toastPackage.toastType === 'toast-info',
+    'bg-success': toastPackage.toastType === 'toast-success',
+    'text-success-content': toastPackage.toastType === 'toast-success'
+  }">
+  <div class="flex items-center gap-3 z-10 p-3 w-full" [style.display]="state().value === 'inactive' ? 'none' : ''">
+    <div class="w-full flex flex-col gap-3">
+      @if (options.closeButton) {
+        <div>
+          <a (click)="remove()" class="btn whitespace-nowrap text-nowrap btn-circle btn-sm">Close</a>
+        </div>
+      }
+      @if (message) {
+        <div role="alert" aria-live="polite" class="w-full flex items-center gap-3" [class]="options.messageClass"
+             [attr.aria-label]="message">
+          @if (icons[toastPackage.toastType]) {
+            <i class="fa-solid text-xl drop-shadow-lg" [ngClass]="icons[toastPackage.toastType]"></i>
+          }
+          <span>{{ message }}</span>
+        </div>
+      }
+    </div>
+  </div>
+  @if (options.progressBar && progressClasses[toastPackage.toastType]) {
+    <div class="mx-2">
+      <progress class="progress z-10 w-full" [ngClass]="progressClasses[toastPackage.toastType]" [max]="100"
+                [value]="width()"></progress>
+    </div>
+  }
+</div>

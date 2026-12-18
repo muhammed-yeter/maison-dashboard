@@ -1,0 +1,48 @@
+<div class="p-4 flex items-center justify-between bg-base-100 border-b border-base-300 sticky top-0 z-10">
+  <app-page-title [title]="isUpdate ? (category?.name ?? 'Category') : 'Create Category'" [class]="'mb-0'"></app-page-title>
+  <button class="btn btn-sm btn-circle btn-ghost" type="button" (click)="closed.emit()" aria-label="Close">✕</button>
+</div>
+
+<div class="p-4 grid gap-4 md:grid-cols-2">
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit">
+    <legend class="fieldset-legend">Title</legend>
+    <label class="label" for="cat-name">Name</label>
+    <input id="cat-name" type="text" class="input w-full" [(ngModel)]="model.name" placeholder="Outerwear"/>
+    <app-field-error [errors]="errors()" field="name"></app-field-error>
+    <label class="label" for="cat-blurb">Short description</label>
+    <textarea id="cat-blurb" class="textarea w-full h-24" [(ngModel)]="model.blurb"></textarea>
+    <label class="label" for="cat-order">Order</label>
+    <input id="cat-order" type="number" class="input w-full" [(ngModel)]="model.sort_order" min="0"/>
+    <p class="label whitespace-normal">Lower numbers come first.</p>
+  </fieldset>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 h-fit">
+    <legend class="fieldset-legend">Shop View</legend>
+    <p class="label whitespace-normal">Categories have no picture of their own. The shop's tiles use the newest product's photo.</p>
+    <app-category-button [title]="model.name || 'Category name'" size_class="min-h-16"></app-category-button>
+    @if (model.blurb) {
+      <p class="text-sm text-base-content/60 mt-2">{{ model.blurb }}</p>
+    }
+  </fieldset>
+</div>
+
+<div class="p-4 flex items-center bg-base-100 border-t border-base-300 sticky bottom-0"
+     [class.justify-between]="isUpdate" [class.justify-end]="!isUpdate">
+  @if (isUpdate) {
+    <div class="flex items-center gap-2">
+      <app-alert-dialog type="error" title="Delete" icon_class="fa-solid fa-trash" btn_color="btn-error btn-soft" btn_size="btn-sm"
+                        header="Delete this category?" message="This can't be undone." confirm_label="Delete"
+                        [disabled]="saving() || (category?.product_count ?? 0) > 0" (callback)="remove()"></app-alert-dialog>
+      @if ((category?.product_count ?? 0) > 0) {
+        <span class="text-xs text-base-content/50">Move its {{ category?.product_count }} products to another category to delete it.</span>
+      }
+    </div>
+  }
+  <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">
+    @if (saving()) {
+      <span class="loading loading-spinner loading-sm"></span>
+    }
+    {{ isUpdate ? 'Save Changes' : 'Create Category' }}
+  </button>
+</div>

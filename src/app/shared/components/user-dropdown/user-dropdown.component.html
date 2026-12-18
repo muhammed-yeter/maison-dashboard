@@ -1,0 +1,25 @@
+<div title="Account" class="dropdown dropdown-end block">
+  <div tabindex="0" role="button" class="btn btn-sm gap-2 btn-ghost" aria-label="Account">
+    <div class="flex-none items-center inline-block">
+      <div class="font-normal">
+        <i class="fa-solid fa-circle-user"></i>
+        <span class="hidden sm:inline">{{ user_name() }}</span>
+      </div>
+    </div>
+    <i class="fa-solid fa-chevron-down fa-xs"></i>
+  </div>
+  <div tabindex="0"
+       class="dropdown-content bg-base-200 text-base-content rounded-box top-px h-min max-h-[calc(100vh-8.6rem)] overflow-y-auto border border-white/5 shadow-2xl outline-1 outline-black/5 mt-12">
+    <ul class="menu w-56">
+      <li class="menu-title text-xs truncate">{{ email() }}</li>
+      <li>
+        <button class="gap-3 px-2" (click)="logout()">
+          <div class="bg-error text-error-content rounded-md h-6 w-6 flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-right-from-bracket fa-xs"></i>
+          </div>
+          <div class="w-32 truncate text-error">Log Out</div>
+        </button>
+      </li>
+    </ul>
+  </div>
+</div>

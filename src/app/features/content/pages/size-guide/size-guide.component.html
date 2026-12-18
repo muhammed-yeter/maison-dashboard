@@ -1,0 +1,116 @@
+<div class="flex flex-col gap-4 max-w-6xl">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <app-page-title [class]="'mb-0'" title="Size guide"></app-page-title>
+    @if (draft) {
+      <div class="flex items-center gap-2">
+        @if (isDirty()) {
+          <span class="text-xs text-warning">Not saved</span>
+          <button type="button" class="btn btn-ghost rounded-box" (click)="discard()">Undo changes</button>
+        }
+        <button type="button" class="btn btn-primary rounded-box" (click)="save()" [disabled]="saving() || !isDirty()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Save
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (tables().length) {
+    <div role="tablist" class="tabs tabs-box w-fit">
+      @for (t of tables(); track t.key) {
+        <button type="button" role="tab" class="tab" [ngClass]="{'tab-active': selected()?.key === t.key}" (click)="open(t)">
+          {{ tabName(t.key) }}
+        </button>
+      }
+    </div>
+
+    @if (draft && selected(); as table) {
+      <div class="bg-base-100 rounded-box shadow p-5 flex flex-col gap-4">
+        <div class="grid sm:grid-cols-2 gap-x-4">
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Table title</legend>
+            <input type="text" class="input w-full" [(ngModel)]="draft.title" maxlength="60"/>
+            <app-field-error [errors]="errors()" field="title"></app-field-error>
+          </fieldset>
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Note under the table</legend>
+            <input type="text" class="input w-full" [(ngModel)]="draft.caption" maxlength="120" placeholder="Body measurements in centimetres."/>
+          </fieldset>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="table table-sm">
+            <thead>
+            <tr>
+              @for (h of draft.headers; track $index; let i = $index) {
+                <th class="min-w-28">
+                  <div class="flex items-center gap-1">
+                    <input type="text" class="input input-sm w-full font-semibold" [(ngModel)]="draft.headers[i]" maxlength="40"
+                           [attr.aria-label]="'Column ' + (i + 1) + ' name'"/>
+                    <button type="button" class="btn btn-xs btn-ghost text-error" (click)="removeColumn(i)"
+                            [disabled]="draft.headers.length <= 1" aria-label="Remove column">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </th>
+              }
+              <th class="w-28"></th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (row of draft.rows; track $index; let r = $index, first = $first, last = $last) {
+                <tr [ngClass]="{'bg-error/10': rowError(r)}">
+                  @for (cell of row; track $index; let c = $index) {
+                    <td>
+                      <input type="text" class="input input-sm w-full" [(ngModel)]="row[c]" maxlength="40"
+                             [attr.aria-label]="'Row ' + (r + 1) + ', ' + (draft.headers[c] || 'column ' + (c + 1))"/>
+                    </td>
+                  }
+                  <td>
+                    <div class="join">
+                      <button type="button" class="btn btn-xs btn-ghost join-item" [disabled]="first" (click)="moveRow(r, -1)" aria-label="Move up">
+                        <i class="fa-solid fa-arrow-up"></i>
+                      </button>
+                      <button type="button" class="btn btn-xs btn-ghost join-item" [disabled]="last" (click)="moveRow(r, 1)" aria-label="Move down">
+                        <i class="fa-solid fa-arrow-down"></i>
+                      </button>
+                      <button type="button" class="btn btn-xs btn-ghost join-item text-error" (click)="removeRow(r)" aria-label="Remove row">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                @if (rowError(r)) {
+                  <tr><td [attr.colspan]="draft.headers.length + 1" class="text-error text-xs pt-0">{{ rowError(r) }}</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-field-error [errors]="errors()" field="headers"></app-field-error>
+        <app-field-error [errors]="errors()" field="rows"></app-field-error>
+
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-soft btn-sm rounded-box" (click)="addRow()" [disabled]="draft.rows.length >= maxRows">
+            <i class="fa-solid fa-plus"></i> Add a row
+          </button>
+          <button type="button" class="btn btn-soft btn-sm rounded-box" (click)="addColumn()" [disabled]="draft.headers.length >= maxColumns">
+            <i class="fa-solid fa-plus"></i> Add a column
+          </button>
+        </div>
+        <p class="text-xs text-base-content/60">
+          The shop shows this table on the size guide page and on the product pages that use {{ tabName(table.key).toLowerCase() }} sizes.
+          @if (table.updated_at) {
+            Saved {{ table.updated_at | date:'d MMM y, HH:mm' }}.
+          }
+        </p>
+      </div>
+    }
+  } @else if (loading()) {
+    <div class="skeleton h-64 rounded-box"></div>
+  } @else {
+    <app-no-data desc="The size tables couldn't load. Check that the API is running."></app-no-data>
+  }
+</div>

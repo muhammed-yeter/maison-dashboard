@@ -1,0 +1,13 @@
+<div
+  role="button"
+  tabindex="0"
+  class="flex items-center gap-2 text-nowrap whitespace-nowrap justify-center py-2 px-6 text-sm font-semibold border-b-2 cursor-pointer"
+  [ngClass]="{
+    'border-b-base-content text-base-content': is_active,
+    'border-transparent text-base-content/30': !is_active
+  }">
+  {{ title }}
+  @if (badge !== null) {
+    <span class="badge badge-xs" [ngClass]="is_active ? 'badge-neutral' : 'bg-base-300 border-0'">{{ badge }}</span>
+  }
+</div>

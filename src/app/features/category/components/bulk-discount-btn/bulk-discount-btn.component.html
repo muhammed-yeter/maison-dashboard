@@ -1,0 +1,39 @@
+<button class="btn btn-ghost btn-sm" type="button" (click)="open()">
+  <i class="fa-solid fa-tag fa-xs"></i> Discount
+</button>
+
+<dialog #discountModal class="modal text-left">
+  <div class="modal-box flex flex-col gap-4">
+    <div>
+      <h3 class="text-lg font-bold">Discount {{ name }}</h3>
+      <p class="text-sm text-base-content/60">Sets the same discount on every product in this {{ target }}, replacing their own.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm" (click)="discount_type = 'percentage'"
+              [ngClass]="discount_type === 'percentage' ? 'btn-primary' : 'btn-soft'">Percent off</button>
+      <button type="button" class="btn btn-sm" (click)="discount_type = 'price'"
+              [ngClass]="discount_type === 'price' ? 'btn-primary' : 'btn-soft'">Amount off</button>
+    </div>
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend">{{ discount_type === 'percentage' ? 'Percent' : 'Amount' }}</legend>
+      <label class="input w-full">
+        <span class="label">{{ discount_type === 'percentage' ? '%' : settingsService.currency() }}</span>
+        <input type="number" min="0" step="0.01" [(ngModel)]="discount_amount"
+               [placeholder]="discount_type === 'percentage' ? '10' : '10.00'"/>
+      </label>
+      <app-field-error [errors]="errors()" field="discount_amount"></app-field-error>
+      <app-field-error [errors]="errors()" field="discount_type"></app-field-error>
+    </fieldset>
+    <div class="modal-action mt-0 flex-wrap">
+      <button type="button" class="btn btn-ghost btn-error me-auto" [disabled]="saving()" (click)="clear()">Remove discount</button>
+      <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="apply()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        Apply
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>

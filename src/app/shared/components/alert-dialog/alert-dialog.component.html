@@ -1,0 +1,42 @@
+<button class="btn" type="button" [ngClass]="[btn_size, btn_color]" [disabled]="disabled"
+        (click)="dialogModal.showModal(); $event.stopPropagation()">
+  @if (title && title.length > 0) {
+    @if (icon_class) {
+      <i [ngClass]="icon_class"></i>
+    }
+    <span>{{ title }}</span>
+  } @else {
+    <i [ngClass]="icon_class"></i>
+  }
+</button>
+
+<dialog #dialogModal class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-box">
+    <div class="text-center">
+      @if (type !== 'empty') {
+        <div class="flex items-center mb-4 justify-center">
+          <i class="fa-solid fa-6x" [ngClass]="returnTypeIconClass(type)"></i>
+        </div>
+      }
+      <div class="prose mx-auto">
+        <h2 class="mb-2">{{ header }}</h2>
+        <p>{{ message }}</p>
+      </div>
+    </div>
+    <div class="modal-action">
+      <form method="dialog">
+        @if (okay) {
+          <button class="btn">Okay</button>
+        } @else {
+          <div class="flex items-center gap-2">
+            <button class="btn" type="button" (click)="dialogModal.close(); $event.stopPropagation()">No</button>
+            <button class="btn btn-primary" type="button" (click)="confirm($event)">{{ confirm_label }}</button>
+          </div>
+        }
+      </form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>close</button>
+  </form>
+</dialog>
