@@ -92,3 +92,15 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.brand-name {
+    display: inline-block;
+    font: 2.75rem 'Pinyon Script', cursive;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    white-space: nowrap;
+}
+
+.brand-name::first-letter {
+    text-transform: uppercase;
+}
